@@ -22,14 +22,18 @@ enum class OperationType(val value: String) {
  */
 fun redactSensitiveMedicalText(raw: String): String {
     if (raw.isBlank()) return raw
+    val emailPattern = Regex("[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}")
     val medicalFieldPattern = Regex(
         "(?i)(labResultsSummary|dermatologistDiagnosis|medicalContext|prescribedMedications|confirmedDeficiencies|ferritin|minoxidil|finasteride)\\s*[:=]\\s*[^,;}\\]]+"
     )
-    val emailPattern = Regex("[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}")
     return raw
         .replace(medicalFieldPattern) { match ->
             val key = match.value.substringBefore(":").substringBefore("=").trim()
-            "$key=[REDACTED_CLINICAL_DATA]"
+            if (emailPattern.containsMatchIn(match.value)) {
+                "$key=[REDACTED_CLINICAL_DATA] ([REDACTED_EMAIL])"
+            } else {
+                "$key=[REDACTED_CLINICAL_DATA]"
+            }
         }
         .replace(emailPattern, "[REDACTED_EMAIL]")
 }

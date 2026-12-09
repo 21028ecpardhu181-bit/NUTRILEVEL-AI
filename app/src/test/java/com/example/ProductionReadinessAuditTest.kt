@@ -164,7 +164,7 @@ class ProductionReadinessAuditTest {
     @Test
     fun `4 to 9 - Food Search Logging 35-Nutrient Engine AI Scanner Barcode and Meal Planning audit`() {
         // 4. Food search across ICMR-NIN & USDA catalog
-        val searchResults = FoodCompositionCatalog.allVerifiedFoods.filter {
+        val searchResults = FoodCompositionCatalog.verifiedFoods.filter {
             it.name.contains("Dal", ignoreCase = true)
         }
         assertTrue(searchResults.isNotEmpty())

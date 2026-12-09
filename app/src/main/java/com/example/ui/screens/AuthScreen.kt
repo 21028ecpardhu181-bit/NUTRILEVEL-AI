@@ -3,7 +3,7 @@ package com.example.ui.screens
 import android.app.Activity
 import android.content.Context
 import android.util.Log
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.outlined.MotionPhotosOff
 import androidx.compose.material3.Button
@@ -30,8 +31,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,24 +47,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
-import com.example.domain.HunterRank
-import com.example.ui.components.HolographicPlayerCore
 import com.example.ui.components.HudSystemWindow
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.MainBackground
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
+import com.example.ui.theme.SubtleSurface
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -187,92 +194,77 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MainBackground),
+        contentAlignment = Alignment.TopCenter
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_hud_banner_1796718675909),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(340.dp)
-                .alpha(0.65f)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(340.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            MaterialTheme.colorScheme.background
-                        )
-                    )
-                )
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = "[ SYSTEM INITIALIZATION ]",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Surface(
+                shape = CircleShape,
+                color = SoftLavenderSurface,
+                border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.25f)),
+                modifier = Modifier.size(64.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = null,
+                        tint = PrimaryAccent,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
 
-            Text(
-                text = "NUTRILEVEL AI",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Text(
-                text = "Biometric Nutrition, Fitness & Hair Recovery HUD",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HolographicPlayerCore(
-                level = 1,
-                rank = HunterRank.E,
-                xpProgress = 0.25f,
-                reducedMotion = reducedMotion,
-                size = 180.dp
-            )
-
-            HudSystemWindow(
-                title = "System Awakening",
-                modifier = Modifier.widthIn(max = 560.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Authenticate with your Google account to sync your biometric calibration, evidence-based nutrition targets, daily quests, and verified XP ledger.",
+                    text = "NutriLevel AI",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = PrimaryText
+                )
+                Text(
+                    text = "Personal nutrition, fitness, and hair wellness—simplified.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = SecondaryText,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            HudSystemWindow(
+                title = "Welcome",
+                modifier = Modifier.widthIn(max = 480.dp)
+            ) {
+                Text(
+                    text = "Sign in with your Google account to sync your daily meals, micronutrient targets, workouts, and personal hair-care journal.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SecondaryText
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 if (errorMessage != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.16f))
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.errorContainer)
                             .padding(12.dp)
                     ) {
                         Text(
                             text = errorMessage!!,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
+                            color = MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -306,33 +298,27 @@ fun AuthScreen(
                         .minimumInteractiveComponentSize()
                         .testTag("google_sign_in_button"),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = PrimaryAccent,
+                        contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     if (isLoading || isCheckingSilent) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = if (isCheckingSilent) "CHECKING SESSION..." else "SYNCING CREDENTIALS...",
+                            text = if (isCheckingSilent) "Checking session..." else "Signing in...",
                             style = MaterialTheme.typography.labelLarge
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Filled.Bolt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "SIGN IN / REGISTER WITH GOOGLE",
+                            text = "Continue with Google",
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -345,7 +331,7 @@ fun AuthScreen(
                 var recoveryError by remember { mutableStateOf<String?>(null) }
                 var isSendingRecovery by remember { mutableStateOf(false) }
 
-                androidx.compose.material3.TextButton(
+                TextButton(
                     onClick = {
                         showRecoveryPanel = !showRecoveryPanel
                         recoveryStatus = null
@@ -356,9 +342,9 @@ fun AuthScreen(
                         .testTag("auth_toggle_recovery_button")
                 ) {
                     Text(
-                        text = if (showRecoveryPanel) "HIDE ACCOUNT & PASSWORD RECOVERY" else "NEW ACCOUNT REGISTRATION / PASSWORD RECOVERY",
+                        text = if (showRecoveryPanel) "Hide account & password help" else "Account registration & password recovery",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = PrimaryAccent
                     )
                 }
 
@@ -366,31 +352,31 @@ fun AuthScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(SubtleSurface.copy(alpha = 0.7f))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "• New Hunters: Tapping 'Sign In / Register with Google' automatically provisions your isolated Firestore profile and launches the 7-Step Calibration Wizard.\n• Linked Email Password Reset: Enter your account email below to dispatch a Firebase Authentication password recovery link.",
+                            text = "• New users: Tapping 'Continue with Google' creates your account automatically and opens the guided profile setup.\n• Password reset: Enter your account email below to receive a password recovery link.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = SecondaryText
                         )
 
-                        androidx.compose.material3.OutlinedTextField(
+                        OutlinedTextField(
                             value = recoveryEmail,
                             onValueChange = {
                                 recoveryEmail = it
                                 recoveryError = null
                                 recoveryStatus = null
                             },
-                            label = { Text("Account Email for Password Recovery") },
+                            label = { Text("Account email") },
                             singleLine = true,
                             isError = recoveryError != null,
                             supportingText = {
                                 when {
                                     recoveryError != null -> Text(recoveryError!!, color = MaterialTheme.colorScheme.error)
-                                    recoveryStatus != null -> Text(recoveryStatus!!, color = MaterialTheme.colorScheme.primary)
+                                    recoveryStatus != null -> Text(recoveryStatus!!, color = PrimaryAccent)
                                 }
                             },
                             modifier = Modifier
@@ -398,7 +384,7 @@ fun AuthScreen(
                                 .testTag("auth_recovery_email_input")
                         )
 
-                        androidx.compose.material3.OutlinedButton(
+                        OutlinedButton(
                             onClick = {
                                 val validation = AuthAccountValidator.validateRecoveryEmail(recoveryEmail)
                                 if (!validation.isValid) {
@@ -410,9 +396,9 @@ fun AuthScreen(
                                     scope.launch {
                                         try {
                                             Firebase.auth.sendPasswordResetEmail(validation.normalizedEmail).await()
-                                            recoveryStatus = "Password recovery instructions sent to ${validation.normalizedEmail} (or manage federated Google security at myaccount.google.com)."
-                                        } catch (e: Exception) {
-                                            recoveryStatus = "If ${validation.normalizedEmail} has a linked password, a reset link was dispatched. For Google federated sign-in, use Google Account Recovery."
+                                            recoveryStatus = "Password recovery instructions sent to ${validation.normalizedEmail}."
+                                        } catch (_: Exception) {
+                                            recoveryStatus = "If ${validation.normalizedEmail} has a linked password, a reset link was sent. For Google sign-in, use Google Account Recovery."
                                         } finally {
                                             isSendingRecovery = false
                                         }
@@ -422,9 +408,11 @@ fun AuthScreen(
                             enabled = !isSendingRecovery,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("auth_send_recovery_button")
+                                .testTag("auth_send_recovery_button"),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, CardBorder)
                         ) {
-                            Text(if (isSendingRecovery) "DISPATCHING..." else "SEND PASSWORD RECOVERY LINK")
+                            Text(if (isSendingRecovery) "Sending..." else "Send password recovery link")
                         }
                     }
                 }
@@ -443,14 +431,14 @@ fun AuthScreen(
                         Icon(
                             imageVector = Icons.Outlined.MotionPhotosOff,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = SecondaryText,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Reduced motion / low-power mode",
+                            text = "Reduced motion",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = SecondaryText
                         )
                     }
                     Switch(
@@ -462,24 +450,23 @@ fun AuthScreen(
             }
 
             HudSystemWindow(
-                title = "Health & Safety Protocol",
-                accentColor = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.widthIn(max = 560.dp)
+                title = "Evidence & privacy notice",
+                modifier = Modifier.widthIn(max = 480.dp)
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(
                         imageVector = Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = PrimaryAccent,
                         modifier = Modifier
                             .padding(top = 2.dp)
                             .size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "NutriLevel AI provides evidence-based nutritional reference estimates and tracking. It never diagnoses medical conditions, prescribes medications or supplements, or alters clinician-prescribed treatment plans.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "NutriLevel AI provides evidence-based nutritional reference tracking. It does not diagnose medical conditions, prescribe medications, or modify clinician-prescribed treatment plans.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryText
                     )
                 }
             }
@@ -530,4 +517,3 @@ object AuthAccountValidator {
         return isAuthenticated && (!hasExistingProfile || !isCalibrated)
     }
 }
-

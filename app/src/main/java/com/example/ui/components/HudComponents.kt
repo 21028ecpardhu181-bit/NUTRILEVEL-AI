@@ -1,11 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +10,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,91 +22,77 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.domain.HunterRank
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryBackground
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
+import com.example.ui.theme.SubtleSurface
 
+/**
+ * Clean, minimalistic wellness card component (14dp border radius, #FFFFFF background,
+ * #E8ECF2 subtle border, and clear heading hierarchy).
+ */
 @Composable
 fun HudSystemWindow(
     modifier: Modifier = Modifier,
     title: String? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
+    accentColor: Color = PrimaryAccent,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val borderColor = accentColor.copy(alpha = 0.55f)
-    val surfaceColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
-    val cornerColor = accentColor
-
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val bracket = 12.dp.toPx()
-                val stroke = 2.dp.toPx()
-                // Top-left corner bracket
-                drawLine(cornerColor, Offset(0f, 0f), Offset(bracket, 0f), strokeWidth = stroke)
-                drawLine(cornerColor, Offset(0f, 0f), Offset(0f, bracket), strokeWidth = stroke)
-                // Top-right corner bracket
-                drawLine(cornerColor, Offset(size.width - bracket, 0f), Offset(size.width, 0f), strokeWidth = stroke)
-                drawLine(cornerColor, Offset(size.width, 0f), Offset(size.width, bracket), strokeWidth = stroke)
-                // Bottom-left corner bracket
-                drawLine(cornerColor, Offset(0f, size.height), Offset(bracket, size.height), strokeWidth = stroke)
-                drawLine(cornerColor, Offset(0f, size.height - bracket), Offset(0f, size.height), strokeWidth = stroke)
-                // Bottom-right corner bracket
-                drawLine(cornerColor, Offset(size.width - bracket, size.height), Offset(size.width, size.height), strokeWidth = stroke)
-                drawLine(cornerColor, Offset(size.width, size.height - bracket), Offset(size.width, size.height), strokeWidth = stroke)
-            },
-        shape = RoundedCornerShape(10.dp),
-        color = surfaceColor,
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 4.dp
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = SecondaryBackground,
+        border = BorderStroke(1.dp, CardBorder),
+        shadowElevation = 1.dp
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            if (title != null) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            if (!title.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier.padding(bottom = 14.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(6.dp)
+                            .width(4.dp)
+                            .height(16.dp)
                             .background(accentColor, RoundedCornerShape(2.dp))
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = title.uppercase(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accentColor
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PrimaryText,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -120,6 +101,9 @@ fun HudSystemWindow(
     }
 }
 
+/**
+ * Clean, non-intrusive toast/banner notification at the top of the screen.
+ */
 @Composable
 fun SystemNotificationBanner(
     message: String?,
@@ -128,8 +112,8 @@ fun SystemNotificationBanner(
 ) {
     AnimatedVisibility(
         visible = message != null,
-        enter = slideInVertically { -it } + fadeIn(),
-        exit = slideOutVertically { -it } + fadeOut(),
+        enter = slideInVertically { -it } + fadeIn(tween(180)),
+        exit = slideOutVertically { -it } + fadeOut(tween(150)),
         modifier = modifier
     ) {
         if (message != null) {
@@ -137,27 +121,28 @@ fun SystemNotificationBanner(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                shape = RoundedCornerShape(12.dp),
+                color = SecondaryBackground,
+                border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.35f)),
+                shadowElevation = 2.dp
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Bolt,
+                        imageVector = Icons.Filled.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        tint = PrimaryAccent,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PrimaryText,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
@@ -167,7 +152,7 @@ fun SystemNotificationBanner(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = "Dismiss notification",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = SecondaryText,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -177,27 +162,83 @@ fun SystemNotificationBanner(
     }
 }
 
-private data class Vec3(val x: Float, val y: Float, val z: Float)
-
-private val OCTAHEDRON_VERTICES: Array<Vec3> = arrayOf(
-    Vec3(0f, -1.15f, 0f),  // Top apex
-    Vec3(0f, 1.15f, 0f),   // Bottom apex
-    Vec3(1f, 0f, 0f),
-    Vec3(-1f, 0f, 0f),
-    Vec3(0f, 0f, 1f),
-    Vec3(0f, 0f, -1f)
-)
-
-private val OCTAHEDRON_EDGES: Array<IntArray> = arrayOf(
-    intArrayOf(0, 2), intArrayOf(0, 3), intArrayOf(0, 4), intArrayOf(0, 5),
-    intArrayOf(1, 2), intArrayOf(1, 3), intArrayOf(1, 4), intArrayOf(1, 5),
-    intArrayOf(2, 4), intArrayOf(4, 3), intArrayOf(3, 5), intArrayOf(5, 2)
-)
+/**
+ * Subtle gamification bar:
+ * Example: "Level 04 | Health Explorer" with a sleek progress bar toward the next level.
+ */
+@Composable
+fun SubtleLevelBadgeCard(
+    level: Int,
+    tierTitle: String,
+    xpIntoLevel: Int,
+    xpForNextLevel: Int,
+    progress: Float,
+    modifier: Modifier = Modifier
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 300),
+        label = "xp_bar_progress"
+    )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = SoftLavenderSurface.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = PrimaryAccent
+                    ) {
+                        Text(
+                            text = "Level %02d".format(level),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Text(
+                        text = "|  $tierTitle",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = PrimaryText,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Text(
+                    text = "$xpIntoLevel / $xpForNextLevel XP",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
+                )
+            }
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+                color = PrimaryAccent,
+                trackColor = CardBorder
+            )
+        }
+    }
+}
 
 /**
- * Interactive 3D-projected holographic biometric octahedron + orbital rings.
- * Supports touch-drag rotation in full motion mode, zero per-frame heap allocations,
- * and clean static telemetry fallback when reducedMotion is enabled.
+ * Clean, static Apple-Health-inspired circular progress ring badge (replaces the old 3D spinning octahedron).
  */
 @Composable
 fun HolographicPlayerCore(
@@ -206,151 +247,72 @@ fun HolographicPlayerCore(
     xpProgress: Float,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = 190.dp
+    size: Dp = 96.dp
 ) {
-    var dragYaw by remember { mutableFloatStateOf(0.4f) }
-    var dragPitch by remember { mutableFloatStateOf(0.35f) }
-    val projectedBuffer = remember { Array(OCTAHEDRON_VERTICES.size) { Offset.Zero } }
-
-    val autoAngle = if (reducedMotion) {
-        0f
-    } else {
-        val infiniteTransition = rememberInfiniteTransition(label = "holo_core")
-        val anim by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2f * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 9000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "core_rotation"
-        )
-        anim
-    }
-
-    val cyan = MaterialTheme.colorScheme.primary
-    val violet = MaterialTheme.colorScheme.secondary
-    val electric = Color(0xFF2563EB)
-    val trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = xpProgress.coerceIn(0.04f, 1f),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 350),
+        label = "ring_progress"
+    )
 
     Box(
         modifier = modifier
             .size(size)
             .semantics {
-                contentDescription = "Interactive 3D holographic player core for Level $level Rank ${rank.code}"
-            }
-            .then(
-                if (!reducedMotion) {
-                    Modifier.pointerInput(Unit) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            dragYaw += dragAmount.x * 0.012f
-                            dragPitch = (dragPitch + dragAmount.y * 0.012f).coerceIn(-1.2f, 1.2f)
-                        }
-                    }
-                } else {
-                    Modifier
-                }
-            ),
+                contentDescription = "Wellness Level $level progress indicator"
+            },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val radius = this.size.minDimension * 0.38f
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = CircleShape,
+            color = SoftLavenderSurface.copy(alpha = 0.5f)
+        ) {}
 
-            // Subtle radial core aura
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        cyan.copy(alpha = 0.24f),
-                        electric.copy(alpha = 0.12f),
-                        Color.Transparent
-                    ),
-                    center = Offset(cx, cy),
-                    radius = this.size.minDimension * 0.5f
-                ),
-                center = Offset(cx, cy),
-                radius = this.size.minDimension * 0.5f
-            )
+        Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+            val strokePx = 6.dp.toPx()
+            val diameter = this.size.minDimension - strokePx
+            val topLeft = Offset((this.size.width - diameter) / 2f, (this.size.height - diameter) / 2f)
 
-            // Outer XP progress ring
-            val ringRadius = this.size.minDimension * 0.44f
-            drawCircle(
-                color = trackColor,
-                radius = ringRadius,
-                center = Offset(cx, cy),
-                style = Stroke(width = 4.dp.toPx())
+            drawArc(
+                color = CardBorder,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = Size(diameter, diameter),
+                style = Stroke(width = strokePx)
             )
             drawArc(
-                brush = Brush.sweepGradient(listOf(electric, cyan, violet, cyan)),
+                color = PrimaryAccent,
                 startAngle = -90f,
-                sweepAngle = 360f * xpProgress.coerceIn(0.03f, 1f),
+                sweepAngle = 360f * animatedProgress,
                 useCenter = false,
-                topLeft = Offset(cx - ringRadius, cy - ringRadius),
-                size = androidx.compose.ui.geometry.Size(ringRadius * 2f, ringRadius * 2f),
-                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                topLeft = topLeft,
+                size = Size(diameter, diameter),
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
             )
-
-            // 3D Octahedron vertices + inner cube ring projection (zero allocation loop)
-            val yaw = dragYaw + autoAngle
-            val pitch = dragPitch
-            val cosY = cos(yaw)
-            val sinY = sin(yaw)
-            val cosP = cos(pitch)
-            val sinP = sin(pitch)
-
-            for (i in OCTAHEDRON_VERTICES.indices) {
-                val v = OCTAHEDRON_VERTICES[i]
-                val x1 = v.x * cosY - v.z * sinY
-                val z1 = v.x * sinY + v.z * cosY
-                val y2 = v.y * cosP - z1 * sinP
-                val z2 = v.y * sinP + z1 * cosP
-                val perspective = 3.2f / (3.2f - z2)
-                projectedBuffer[i] = Offset(
-                    cx + x1 * radius * perspective,
-                    cy + y2 * radius * perspective
-                )
-            }
-
-            for (idx in OCTAHEDRON_EDGES.indices) {
-                val pair = OCTAHEDRON_EDGES[idx]
-                val edgeColor = if (idx < 4) cyan else if (idx < 8) electric else violet
-                drawLine(
-                    color = edgeColor.copy(alpha = 0.85f),
-                    start = projectedBuffer[pair[0]],
-                    end = projectedBuffer[pair[1]],
-                    strokeWidth = 1.8.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
-
-            // Vertex glowing nodes
-            for (idx in projectedBuffer.indices) {
-                drawCircle(
-                    color = if (idx < 2) cyan else violet,
-                    radius = 3.5.dp.toPx(),
-                    center = projectedBuffer[idx]
-                )
-            }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "LVL $level",
-                style = MaterialTheme.typography.titleLarge,
+                text = "Level %02d".format(level),
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = PrimaryText
             )
             Text(
-                text = "RANK ${rank.code}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                text = "Tier ${rank.code}",
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText
             )
         }
     }
 }
 
+/**
+ * Clean minimal metric pill for displaying calories, macros, or reference targets.
+ */
 @Composable
 fun NutrientTargetChip(
     label: String,
@@ -360,23 +322,24 @@ fun NutrientTargetChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
+        shape = RoundedCornerShape(12.dp),
+        color = SubtleSurface.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, CardBorder)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
-                color = accentColor
+                fontWeight = FontWeight.SemiBold,
+                color = PrimaryText
             )
         }
     }

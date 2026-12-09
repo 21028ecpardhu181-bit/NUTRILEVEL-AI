@@ -192,27 +192,36 @@ fun QuestsLogScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Sub-Navigation Bar (Phases 6, 7, 8 & 9)
+        // Top Sub-Navigation Bar (Workouts, Progress & Grocery, AI Assistant, Daily Goals & XP)
         item {
             Surface(
                 modifier = Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FilterChip(
+                        selected = workoutUiState.selectedTabIndex == 0,
+                        onClick = { workoutViewModel.selectTab(0) },
+                        label = { Text("Workouts") },
+                        leadingIcon = {
+                            Icon(Icons.Filled.FitnessCenter, contentDescription = null, modifier = Modifier.size(16.dp))
+                        },
+                        modifier = Modifier.testTag("subtab_workouts")
+                    )
+                    FilterChip(
                         selected = workoutUiState.selectedTabIndex == 3,
                         onClick = { workoutViewModel.selectTab(3) },
-                        label = { Text("Analytics & Planning") },
+                        label = { Text("Progress & Grocery") },
                         leadingIcon = {
                             Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
@@ -230,20 +239,11 @@ fun QuestsLogScreen(
                     FilterChip(
                         selected = workoutUiState.selectedTabIndex == 1,
                         onClick = { workoutViewModel.selectTab(1) },
-                        label = { Text("RPG Quests & Status") },
+                        label = { Text("Goals & XP") },
                         leadingIcon = {
                             Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
                         modifier = Modifier.testTag("subtab_quests_achievements")
-                    )
-                    FilterChip(
-                        selected = workoutUiState.selectedTabIndex == 0,
-                        onClick = { workoutViewModel.selectTab(0) },
-                        label = { Text("Workouts & Body") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.FitnessCenter, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        modifier = Modifier.testTag("subtab_workouts")
                     )
                 }
             }

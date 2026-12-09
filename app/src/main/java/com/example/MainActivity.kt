@@ -18,32 +18,43 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -119,15 +131,57 @@ private data class MainNavItem(
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
-    val testTag: String
+    val testTag: String,
+    val questsSubTab: Int? = null
 )
 
-private val MAIN_NAV_ITEMS = listOf(
+// Mobile: 5-item bottom navigation bar (Home, Nutrition, Activity, Hair, Profile)
+private val MOBILE_NAV_ITEMS = listOf(
     MainNavItem(
         route = ROUTE_DASHBOARD,
-        label = "HUD",
-        selectedIcon = Icons.Filled.Dashboard,
-        unselectedIcon = Icons.Outlined.Dashboard,
+        label = "Home",
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
+        testTag = "nav_dashboard"
+    ),
+    MainNavItem(
+        route = ROUTE_AI_NUTRITION,
+        label = "Nutrition",
+        selectedIcon = Icons.Filled.Restaurant,
+        unselectedIcon = Icons.Outlined.Restaurant,
+        testTag = "nav_ai_nutrition"
+    ),
+    MainNavItem(
+        route = ROUTE_QUESTS_LOG,
+        label = "Activity",
+        selectedIcon = Icons.Filled.FitnessCenter,
+        unselectedIcon = Icons.Outlined.FitnessCenter,
+        testTag = "nav_quests_log",
+        questsSubTab = 0
+    ),
+    MainNavItem(
+        route = ROUTE_HAIR_RECOVERY,
+        label = "Hair",
+        selectedIcon = Icons.Filled.Spa,
+        unselectedIcon = Icons.Outlined.Spa,
+        testTag = "nav_hair_recovery"
+    ),
+    MainNavItem(
+        route = ROUTE_PROFILE,
+        label = "Profile",
+        selectedIcon = Icons.Filled.Person,
+        unselectedIcon = Icons.Outlined.Person,
+        testTag = "nav_profile"
+    )
+)
+
+// Desktop / Tablet: 8-item compact left sidebar
+private val DESKTOP_SIDEBAR_ITEMS = listOf(
+    MainNavItem(
+        route = ROUTE_DASHBOARD,
+        label = "Home",
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
         testTag = "nav_dashboard"
     ),
     MainNavItem(
@@ -139,10 +193,18 @@ private val MAIN_NAV_ITEMS = listOf(
     ),
     MainNavItem(
         route = ROUTE_FOOD_SCANNER,
-        label = "Scanner",
+        label = "Food Scanner",
         selectedIcon = Icons.Filled.QrCodeScanner,
         unselectedIcon = Icons.Outlined.QrCodeScanner,
         testTag = "nav_food_scanner"
+    ),
+    MainNavItem(
+        route = ROUTE_QUESTS_LOG,
+        label = "Workouts",
+        selectedIcon = Icons.Filled.FitnessCenter,
+        unselectedIcon = Icons.Outlined.FitnessCenter,
+        testTag = "nav_quests_log",
+        questsSubTab = 0
     ),
     MainNavItem(
         route = ROUTE_HAIR_RECOVERY,
@@ -153,16 +215,25 @@ private val MAIN_NAV_ITEMS = listOf(
     ),
     MainNavItem(
         route = ROUTE_QUESTS_LOG,
-        label = "Quests",
-        selectedIcon = Icons.Filled.Bolt,
-        unselectedIcon = Icons.Outlined.Bolt,
-        testTag = "nav_quests_log"
+        label = "Progress",
+        selectedIcon = Icons.Filled.Analytics,
+        unselectedIcon = Icons.Outlined.Analytics,
+        testTag = "nav_progress",
+        questsSubTab = 3
+    ),
+    MainNavItem(
+        route = ROUTE_QUESTS_LOG,
+        label = "AI Assistant",
+        selectedIcon = Icons.Filled.AutoAwesome,
+        unselectedIcon = Icons.Outlined.AutoAwesome,
+        testTag = "nav_ai_assistant",
+        questsSubTab = 2
     ),
     MainNavItem(
         route = ROUTE_PROFILE,
-        label = "Profile",
-        selectedIcon = Icons.Filled.Person,
-        unselectedIcon = Icons.Outlined.Person,
+        label = "Settings",
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
         testTag = "nav_profile"
     )
 )
@@ -210,7 +281,7 @@ fun NutriLevelApp() {
         )
     } else {
         val uid = user.uid
-        val displayName = user.displayName ?: "Awakened Player"
+        val displayName = user.displayName ?: "Member"
         key(uid) {
             AuthenticatedShell(
                 currentUserId = uid,
@@ -375,53 +446,92 @@ fun AuthenticatedShell(
             contentWindowInsets = WindowInsets.safeDrawing,
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(
-                                text = "NUTRILEVEL AI",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = when {
-                                    isOnboardingRoute -> "SYSTEM CALIBRATION • 7-STEP ONBOARDING"
-                                    currentDestination?.route == ROUTE_AI_NUTRITION -> "PHASE 3 • AI NUTRITION & 35-NUTRIENT ENGINE"
-                                    currentDestination?.route == ROUTE_FOOD_SCANNER -> "PHASE 4 • MULTIMODAL AI FOOD & BARCODE SCANNER"
-                                    currentDestination?.route == ROUTE_HAIR_RECOVERY -> "PHASE 5 • HAIR HEALTH, JOURNAL & TREATMENT TRACKER"
-                                    currentDestination?.route == ROUTE_QUESTS_LOG -> "PHASES 6-9 • WORKOUTS, QUESTS, AI ASSISTANT & ANALYTICS / GROCERY"
-                                    else -> "ALL 9 SYSTEM MODULES LIVE • PERSONALIZED HEALTH HUD"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface
+                Column {
+                    TopAppBar(
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "NutriLevel",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = when {
+                                        isOnboardingRoute -> "  •  Profile Setup"
+                                        currentDestination?.route == ROUTE_AI_NUTRITION -> "  •  Nutrition"
+                                        currentDestination?.route == ROUTE_FOOD_SCANNER -> "  •  Food Scanner"
+                                        currentDestination?.route == ROUTE_HAIR_RECOVERY -> "  •  Hair Health"
+                                        currentDestination?.route == ROUTE_QUESTS_LOG -> "  •  Activity & Insights"
+                                        currentDestination?.route == ROUTE_PROFILE -> "  •  Profile & Settings"
+                                        else -> ""
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        actions = {
+                            if (!useRail && !isOnboardingRoute) {
+                                IconButton(
+                                    onClick = { navigateToTopLevel(ROUTE_FOOD_SCANNER) },
+                                    modifier = Modifier.testTag("nav_food_scanner")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.QrCodeScanner,
+                                        contentDescription = "Scan Food",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface
+                        )
                     )
-                )
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                    )
+                }
             },
             bottomBar = {
                 if (!useRail && !isOnboardingRoute) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        MAIN_NAV_ITEMS.forEach { item ->
-                            val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTopLevel(item.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.label
-                                    )
-                                },
-                                label = { Text(item.label) },
-                                modifier = Modifier.testTag(item.testTag)
-                            )
+                    Column {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                        )
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            MOBILE_NAV_ITEMS.forEach { item ->
+                                val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        item.questsSubTab?.let { workoutViewModel.selectTab(it) }
+                                        navigateToTopLevel(item.route)
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                            contentDescription = item.label
+                                        )
+                                    },
+                                    label = { Text(item.label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    modifier = Modifier.testTag(item.testTag)
+                                )
+                            }
                         }
                     }
                 }
@@ -437,12 +547,20 @@ fun AuthenticatedShell(
                         modifier = Modifier.fillMaxHeight(),
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        MAIN_NAV_ITEMS.forEach { item ->
-                            val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DESKTOP_SIDEBAR_ITEMS.forEach { item ->
+                            val isRouteMatch = currentDestination?.hierarchy?.any { it.route == item.route } == true
+                            val selected = if (item.route == ROUTE_QUESTS_LOG && item.questsSubTab != null) {
+                                isRouteMatch && workoutUiState.selectedTabIndex == item.questsSubTab
+                            } else {
+                                isRouteMatch
+                            }
                             NavigationRailItem(
                                 selected = selected,
-                                onClick = { navigateToTopLevel(item.route) },
+                                onClick = {
+                                    item.questsSubTab?.let { workoutViewModel.selectTab(it) }
+                                    navigateToTopLevel(item.route)
+                                },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
@@ -450,10 +568,21 @@ fun AuthenticatedShell(
                                     )
                                 },
                                 label = { Text(item.label) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
                                 modifier = Modifier.testTag(item.testTag)
                             )
                         }
                     }
+                    VerticalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                    )
                 }
 
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -475,14 +604,14 @@ fun AuthenticatedShell(
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     CircularProgressIndicator(
-                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(40.dp)
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(36.dp)
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
-                                        text = "SYNCHRONIZING PLAYER HUD...",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary
+                                        text = "Loading your health dashboard...",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -496,7 +625,7 @@ fun AuthenticatedShell(
                                 contentAlignment = Alignment.Center
                             ) {
                                 HudSystemWindow(
-                                    title = "System Sync Error",
+                                    title = "Unable to Load Data",
                                     accentColor = MaterialTheme.colorScheme.error
                                 ) {
                                     Text(
@@ -509,14 +638,14 @@ fun AuthenticatedShell(
                                         onClick = { viewModel.retryInitialization() },
                                         modifier = Modifier.testTag("retry_sync_button")
                                     ) {
-                                        Text("RETRY SYNC")
+                                        Text("Try Again")
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     OutlinedButton(
                                         onClick = onSignOutRequested,
                                         modifier = Modifier.testTag("error_sign_out_button")
                                     ) {
-                                        Text("SIGN OUT")
+                                        Text("Sign Out")
                                     }
                                 }
                             }
@@ -529,6 +658,9 @@ fun AuthenticatedShell(
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 composable(ROUTE_DASHBOARD) {
+                                    val todayWorkouts = remember(workoutUiState.workoutLogs, state.todayCheckin.dateKey) {
+                                        workoutUiState.workoutLogs.filter { it.dateKey == state.todayCheckin.dateKey }
+                                    }
                                     PlayerDashboardScreen(
                                         fullProfile = state.fullProfile,
                                         levelInfo = state.levelInfo,
@@ -537,7 +669,10 @@ fun AuthenticatedShell(
                                         onOpenOnboarding = { step -> openOnboardingAt(step) },
                                         onOpenAiNutrition = { navigateToTopLevel(ROUTE_AI_NUTRITION) },
                                         onOpenHairRecovery = { navigateToTopLevel(ROUTE_HAIR_RECOVERY) },
-                                        onOpenWorkoutsAndAssistant = { navigateToTopLevel(ROUTE_QUESTS_LOG) },
+                                        onOpenWorkoutsAndAssistant = {
+                                            workoutViewModel.selectTab(0)
+                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                        },
                                         onLogWater = { deltaMl ->
                                             viewModel.logWater(deltaMl, state.profile.targetWaterMl)
                                         },
@@ -546,7 +681,21 @@ fun AuthenticatedShell(
                                         },
                                         onCompleteHairCheck = {
                                             viewModel.completeHairProtocolCheck()
-                                        }
+                                        },
+                                        todayAggregated = nutritionHubState.todayAggregated,
+                                        todayEntries = nutritionHubState.todayEntries,
+                                        sevenDayLogsByDate = nutritionHubState.sevenDayLogsByDate,
+                                        todayWorkouts = todayWorkouts,
+                                        onOpenFoodScanner = { navigateToTopLevel(ROUTE_FOOD_SCANNER) },
+                                        onOpenProgress = {
+                                            workoutViewModel.selectTab(3)
+                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                        },
+                                        onOpenNotifications = {
+                                            workoutViewModel.selectTab(3)
+                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                        },
+                                        onOpenProfile = { navigateToTopLevel(ROUTE_PROFILE) }
                                     )
                                 }
 
@@ -558,7 +707,8 @@ fun AuthenticatedShell(
                                         selectedCategory = selectedCategory,
                                         selectedSource = selectedSource,
                                         aiPlannerState = aiPlannerState,
-                                        nutritionViewModel = nutritionViewModel
+                                        nutritionViewModel = nutritionViewModel,
+                                        onOpenFoodScanner = { navigateToTopLevel(ROUTE_FOOD_SCANNER) }
                                     )
                                 }
 
@@ -613,7 +763,16 @@ fun AuthenticatedShell(
                                         onToggleReducedMotion = { enabled ->
                                             viewModel.toggleReducedMotion(enabled)
                                         },
-                                        onSignOut = onSignOutRequested
+                                        onSignOut = onSignOutRequested,
+                                        levelInfo = state.levelInfo,
+                                        onOpenNotifications = {
+                                            workoutViewModel.selectTab(3)
+                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                        },
+                                        onOpenGroceryPlanner = {
+                                            workoutViewModel.selectTab(3)
+                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                        }
                                     )
                                 }
 

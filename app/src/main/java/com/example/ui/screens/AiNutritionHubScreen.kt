@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -23,12 +24,17 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +85,7 @@ fun AiNutritionHubScreen(
     selectedSource: FoodSourceType?,
     aiPlannerState: AiPlannerUiState,
     nutritionViewModel: NutritionViewModel,
+    onOpenFoodScanner: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(fullProfile) {
@@ -93,45 +100,54 @@ fun AiNutritionHubScreen(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp
+            color = MaterialTheme.colorScheme.surface
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .widthIn(max = 760.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 FilterChip(
                     selected = activeTab == 0,
                     onClick = { activeTab = 0 },
-                    label = { Text("Daily Dashboard") },
+                    label = { Text("Overview") },
                     leadingIcon = { Icon(Icons.Filled.Dashboard, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("tab_daily_nutrition_dashboard")
                 )
                 FilterChip(
                     selected = activeTab == 1,
                     onClick = { activeTab = 1 },
-                    label = { Text("Food Search & Log") },
+                    label = { Text("Add & Search Food") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("tab_food_search_log")
                 )
                 FilterChip(
                     selected = activeTab == 2,
                     onClick = { activeTab = 2 },
-                    label = { Text("AI Diet Planner") },
+                    label = { Text("Meal Plan") },
                     leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("tab_ai_diet_planner")
                 )
+                FilterChip(
+                    selected = false,
+                    onClick = onOpenFoodScanner,
+                    label = { Text("Scan Food") },
+                    leadingIcon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    modifier = Modifier.testTag("nutrition_open_scanner_chip")
+                )
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
 
         when (activeTab) {
             0 -> DailyNutritionDashboardSubScreen(
                 fullProfile = fullProfile,
                 hubState = hubState,
                 onOpenFoodSearch = { activeTab = 1 },
+                onOpenFoodScanner = onOpenFoodScanner,
                 onUpdatePortion = { entry, newGrams, newLbl, newQty, newSlot ->
                     nutritionViewModel.updateLoggedFoodPortion(entry, newGrams, newLbl, newQty, newSlot)
                 },
@@ -185,6 +201,7 @@ private fun DailyNutritionDashboardSubScreen(
     fullProfile: FullHealthProfile,
     hubState: NutritionHubState,
     onOpenFoodSearch: () -> Unit,
+    onOpenFoodScanner: () -> Unit,
     onUpdatePortion: (FoodLogEntry, Double, String, Double, MealSlot) -> Unit,
     onDeleteEntry: (String) -> Unit
 ) {
@@ -199,6 +216,7 @@ private fun DailyNutritionDashboardSubScreen(
     val consumedFiber = agg.valueOrNull(NutrientKey.DIETARY_FIBER)
 
     var entryBeingEdited by remember { mutableStateOf<FoodLogEntry?>(null) }
+    var showAllNutrients by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -206,37 +224,37 @@ private fun DailyNutritionDashboardSubScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 1. Consumed Calories, Energy Remaining & Macros
+        // 1. Daily Calorie Progress & Macronutrients
         item {
             HudSystemWindow(
-                title = "Daily Nutrition Summary (${hubState.todayDateKey})",
+                title = "Daily Nutrition Summary",
                 modifier = Modifier.widthIn(max = 760.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     NutrientTargetChip(
-                        label = "Consumed Calories",
+                        label = "Calories",
                         value = "$consumedCalories / ${core.targetCalories} kcal",
                         accentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     NutrientTargetChip(
-                        label = "Energy Remaining",
+                        label = "Remaining",
                         value = if (energyRemaining >= 0) "$energyRemaining kcal left" else "${-energyRemaining} kcal over",
                         accentColor = if (energyRemaining >= 0) EmeraldVitality else AmberAlert,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 MacroProgressBar("Protein", consumedProtein, core.targetProteinG.toDouble(), "g", EmeraldVitality)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 MacroProgressBar("Carbohydrates", consumedCarbs, core.targetCarbsG.toDouble(), "g", ElectricBlue)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 MacroProgressBar("Total Fat", consumedFat, core.targetFatG.toDouble(), "g", SubtleViolet)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 MacroProgressBar(
                     label = "Dietary Fibre",
                     consumed = consumedFiber ?: 0.0,
@@ -246,32 +264,44 @@ private fun DailyNutritionDashboardSubScreen(
                     unavailable = hubState.todayEntries.isNotEmpty() && consumedFiber == null
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Saturated Fat: ${agg.formatValueOrUnavailable(NutrientKey.SATURATED_FAT)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Unsaturated Fat: ${agg.formatValueOrUnavailable(NutrientKey.UNSATURATED_FAT)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    OutlinedButton(
+                        onClick = onOpenFoodSearch,
+                        modifier = Modifier.weight(1f).testTag("summary_add_food_button")
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Add Food")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenFoodScanner,
+                        modifier = Modifier.weight(1f).testTag("summary_scan_food_button")
+                    ) {
+                        Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Scan Food")
+                    }
                 }
             }
         }
 
-        // 2. Meals Logged (Breakfast, Lunch, Dinner, Snacks) with Edit/Delete
+        // 2. Today's Meals (Breakfast, Lunch, Dinner, Snacks)
         item {
             HudSystemWindow(
-                title = "Meals Logged Today (${hubState.todayEntries.size} items)",
+                title = "Today's Meals (${hubState.todayEntries.size} logged)",
                 modifier = Modifier.widthIn(max = 760.dp)
             ) {
-                MealSlot.entries.forEach { slot ->
+                MealSlot.entries.forEachIndexed { idx, slot ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                        )
+                    }
                     val slotEntries = hubState.todayEntries.filter { it.slotEnum() == slot }
                     val slotKcal = slotEntries.sumOf { it.calories }
                     Row(
@@ -282,47 +312,48 @@ private fun DailyNutritionDashboardSubScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${slot.label.uppercase()} ($slotKcal kcal)",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            text = "${slot.label} • $slotKcal kcal",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Surface(
                             onClick = onOpenFoodSearch,
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                         ) {
                             Text(
-                                text = "+ ADD FOOD",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "+ Add food",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
 
                     if (slotEntries.isEmpty()) {
                         Text(
-                            text = "No items logged in ${slot.label}.",
+                            text = "No items logged for ${slot.label.lowercase()}.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                            modifier = Modifier.padding(bottom = 4.dp)
                         )
                     } else {
                         Column(
-                            modifier = Modifier.padding(bottom = 10.dp),
+                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             slotEntries.forEach { entry ->
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
@@ -330,7 +361,7 @@ private fun DailyNutritionDashboardSubScreen(
                                             Text(
                                                 text = entry.foodName,
                                                 style = MaterialTheme.typography.bodyLarge,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.Medium
                                             )
                                             Text(
                                                 text = "${entry.portionGrams.roundToInt()} g (${entry.measureLabel}) • ${entry.calories} kcal • P ${entry.proteinG}g • C ${entry.carbsG}g • F ${entry.fatG}g",
@@ -365,66 +396,97 @@ private fun DailyNutritionDashboardSubScreen(
             }
         }
 
-        // 3. Complete 35-Nutrient Completion Matrix (Vitamins A..K, Minerals, Additional)
+        // 3. Key Vitamins & Minerals + Expandable "View all nutrients" section
         item {
             HudSystemWindow(
-                title = "Vitamins Target Completion (A, B1-B12, C, D, E, K)",
-                accentColor = SubtleViolet,
+                title = "Key Vitamins & Minerals",
                 modifier = Modifier.widthIn(max = 760.dp)
             ) {
-                Text(
-                    text = "Unreported nutrients in logged foods are displayed as Unavailable rather than zero.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                val keyNutrients = listOf(
+                    NutrientKey.IRON to core.targetIronMg,
+                    NutrientKey.ZINC to core.targetZincMg,
+                    NutrientKey.VITAMIN_D to core.targetVitaminDIu.toDouble(),
+                    NutrientKey.VITAMIN_B12 to NutrientKey.VITAMIN_B12.defaultDailyDri,
+                    NutrientKey.VITAMIN_B7 to core.targetBiotinMcg.toDouble(),
+                    NutrientKey.CALCIUM to NutrientKey.CALCIUM.defaultDailyDri,
+                    NutrientKey.OMEGA_3 to NutrientKey.OMEGA_3.defaultDailyDri
                 )
+                keyNutrients.forEach { (key, target) ->
+                    MicronutrientRow(key = key, agg = agg, target = target)
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
-                val vitamins = NutrientKey.entries.filter { it.category == NutrientCategory.VITAMIN }
-                vitamins.forEach { key ->
-                    val target = when (key) {
-                        NutrientKey.VITAMIN_D -> core.targetVitaminDIu.toDouble()
-                        NutrientKey.VITAMIN_B7 -> core.targetBiotinMcg.toDouble()
-                        else -> key.defaultDailyDri
+                OutlinedButton(
+                    onClick = { showAllNutrients = !showAllNutrients },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("toggle_view_all_nutrients")
+                ) {
+                    Icon(
+                        imageVector = if (showAllNutrients) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (showAllNutrients) "Hide full nutrient breakdown" else "View all nutrients (35 tracked)")
+                }
+
+                AnimatedVisibility(visible = showAllNutrients) {
+                    Column(
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            text = "Vitamins (A, B1–B12, C, D, E, K)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        val vitamins = NutrientKey.entries.filter { it.category == NutrientCategory.VITAMIN }
+                        vitamins.forEach { key ->
+                            val target = when (key) {
+                                NutrientKey.VITAMIN_D -> core.targetVitaminDIu.toDouble()
+                                NutrientKey.VITAMIN_B7 -> core.targetBiotinMcg.toDouble()
+                                else -> key.defaultDailyDri
+                            }
+                            MicronutrientRow(key = key, agg = agg, target = target)
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            text = "Minerals (Fe, Zn, Mg, Ca, K, Se, I, P, Cu, Mn)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        val minerals = NutrientKey.entries.filter { it.category == NutrientCategory.MINERAL }
+                        minerals.forEach { key ->
+                            val target = when (key) {
+                                NutrientKey.IRON -> core.targetIronMg
+                                NutrientKey.ZINC -> core.targetZincMg
+                                else -> key.defaultDailyDri
+                            }
+                            MicronutrientRow(key = key, agg = agg, target = target)
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            text = "Additional Nutrients (Omega-3/6, Amino Acids, Sodium, Added Sugars)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        val additional = NutrientKey.entries.filter { it.category == NutrientCategory.ADDITIONAL }
+                        additional.forEach { key ->
+                            MicronutrientRow(key = key, agg = agg, target = key.defaultDailyDri)
+                        }
                     }
-                    MicronutrientRow(key = key, agg = agg, target = target)
                 }
             }
         }
 
+        // 4. Meal History / 7-Day Calorie & Protein Trend
         item {
             HudSystemWindow(
-                title = "Minerals Target Completion (Fe, Zn, Mg, Ca, K, Se, I, P, Cu, Mn)",
-                accentColor = EmeraldVitality,
-                modifier = Modifier.widthIn(max = 760.dp)
-            ) {
-                val minerals = NutrientKey.entries.filter { it.category == NutrientCategory.MINERAL }
-                minerals.forEach { key ->
-                    val target = when (key) {
-                        NutrientKey.IRON -> core.targetIronMg
-                        NutrientKey.ZINC -> core.targetZincMg
-                        else -> key.defaultDailyDri
-                    }
-                    MicronutrientRow(key = key, agg = agg, target = target)
-                }
-            }
-        }
-
-        item {
-            HudSystemWindow(
-                title = "Additional Nutrients (Omega-3/6, Essential Amino Acids, Sodium, Sugars)",
-                accentColor = ElectricBlue,
-                modifier = Modifier.widthIn(max = 760.dp)
-            ) {
-                val additional = NutrientKey.entries.filter { it.category == NutrientCategory.ADDITIONAL }
-                additional.forEach { key ->
-                    MicronutrientRow(key = key, agg = agg, target = key.defaultDailyDri)
-                }
-            }
-        }
-
-        // 4. Weekly Nutrient Trends (Real 7-Day Chart from Firestore Logs)
-        item {
-            HudSystemWindow(
-                title = "7-Day Calorie & Protein Trend",
+                title = "7-Day Calorie & Protein History",
                 modifier = Modifier.widthIn(max = 760.dp)
             ) {
                 WeeklyNutrientTrendChart(
@@ -455,7 +517,7 @@ private fun DailyNutritionDashboardSubScreen(
             food = tempFood,
             initialSlot = existing.slotEnum(),
             initialGrams = existing.portionGrams,
-            confirmButtonLabel = "SAVE PORTION",
+            confirmButtonLabel = "Save Portion",
             onDismiss = { entryBeingEdited = null },
             onConfirmLog = { newSlot, newGrams, newLbl, newQty ->
                 onUpdatePortion(existing, newGrams, newLbl, newQty, newSlot)
@@ -475,16 +537,16 @@ private fun MacroProgressBar(
     unavailable: Boolean = false
 ) {
     val progress = if (target > 0.0) (consumed / target).toFloat().coerceIn(0f, 1f) else 0f
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(
                 text = if (unavailable) "Unavailable" else "${NutrientEngine.formatNumber(consumed)} / ${NutrientEngine.formatNumber(target)} $unit",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (unavailable) MaterialTheme.colorScheme.onSurfaceVariant else color
+                color = if (unavailable) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             )
         }
         LinearProgressIndicator(
@@ -494,7 +556,7 @@ private fun MacroProgressBar(
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
             color = color,
-            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
         )
     }
 }
