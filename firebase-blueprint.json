@@ -1,0 +1,504 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Core user identity, Step 1 biometrics, Step 2 health goals, onboarding progress, computed EER/BMI/DRI targets, and XP.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "age": { "type": "integer" },
+        "biologicalSex": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER"] },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "country": { "type": "string" },
+        "unitSystem": { "type": "string", "enum": ["METRIC", "IMPERIAL"] },
+        "activityLevel": { "type": "string", "enum": ["SEDENTARY", "LIGHT", "MODERATE", "ACTIVE", "ATHLETE"] },
+        "primaryGoal": { "type": "string", "enum": ["LEAN_RECOMP", "SAFE_FAT_LOSS", "MUSCLE_GAIN", "HAIR_VITALITY"] },
+        "healthGoals": { "type": "array" },
+        "onboardingStep": { "type": "integer" },
+        "reducedMotion": { "type": "boolean" },
+        "calibrated": { "type": "boolean" },
+        "totalXp": { "type": "integer" },
+        "targetCalories": { "type": "integer" },
+        "targetProteinG": { "type": "integer" },
+        "targetCarbsG": { "type": "integer" },
+        "targetFatG": { "type": "integer" },
+        "targetFiberG": { "type": "integer" },
+        "targetWaterMl": { "type": "integer" },
+        "targetIronMg": { "type": "number" },
+        "targetZincMg": { "type": "number" },
+        "targetVitaminDIu": { "type": "integer" },
+        "targetBiotinMcg": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "age", "biologicalSex", "heightCm", "weightKg",
+        "country", "unitSystem", "activityLevel", "primaryGoal", "healthGoals",
+        "onboardingStep", "reducedMotion", "calibrated", "totalXp",
+        "targetCalories", "targetProteinG", "targetCarbsG", "targetFatG",
+        "targetFiberG", "targetWaterMl", "targetIronMg", "targetZincMg",
+        "targetVitaminDIu", "targetBiotinMcg", "createdAt", "updatedAt"
+      ]
+    },
+    "LifestyleProfile": {
+      "title": "LifestyleProfile",
+      "description": "Step 3 food preferences and Step 4 fitness profile stored at /users/{userId}/health_profile/lifestyle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dietType": { "type": "string", "enum": ["VEGETARIAN", "EGGETARIAN", "NON_VEGETARIAN", "VEGAN"] },
+        "allergies": { "type": "array" },
+        "intolerances": { "type": "array" },
+        "dislikedIngredients": { "type": "array" },
+        "regionalCuisine": { "type": "string" },
+        "dailyFoodBudget": { "type": "string" },
+        "fitnessLevel": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
+        "workoutSetting": { "type": "string", "enum": ["GYM", "HOME", "HYBRID"] },
+        "availableEquipment": { "type": "array" },
+        "weeklyWorkoutDays": { "type": "integer" },
+        "physicalLimitations": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dietType", "allergies", "intolerances", "dislikedIngredients",
+        "regionalCuisine", "dailyFoodBudget", "fitnessLevel", "workoutSetting",
+        "availableEquipment", "weeklyWorkoutDays", "createdAt", "updatedAt"
+      ]
+    },
+    "ClinicalProfile": {
+      "title": "ClinicalProfile",
+      "description": "Step 5 hair health profile and Step 6 clinician-entered medical/nutrition context stored at /users/{userId}/health_profile/clinical.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hairConcerns": { "type": "array" },
+        "hairPhotoRefs": { "type": "array" },
+        "dermatologistDiagnosis": { "type": "string" },
+        "labResultsSummary": { "type": "string" },
+        "confirmedDeficiencies": { "type": "array" },
+        "existingSupplements": { "type": "array" },
+        "prescribedMedications": { "type": "array" },
+        "dietaryRestrictions": { "type": "array" },
+        "medicalContext": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "hairConcerns", "hairPhotoRefs", "confirmedDeficiencies",
+        "existingSupplements", "prescribedMedications", "dietaryRestrictions",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "DailyCheckin": {
+      "title": "DailyCheckin",
+      "description": "Daily hydration, readiness, and hair-protocol check-in record for verified XP.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "waterMl": { "type": "integer" },
+        "hydrationQuestDone": { "type": "boolean" },
+        "readinessQuestDone": { "type": "boolean" },
+        "hairProtocolCheckDone": { "type": "boolean" },
+        "sleepHours": { "type": "number" },
+        "energyScore": { "type": "integer" },
+        "xpEarnedToday": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "waterMl", "hydrationQuestDone", "readinessQuestDone",
+        "hairProtocolCheckDone", "sleepHours", "energyScore", "xpEarnedToday",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "FoodLogEntry": {
+      "title": "FoodLogEntry",
+      "description": "Portion-scaled food record logged to breakfast, lunch, dinner, or snacks with 35-nutrient map.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "mealSlot": { "type": "string", "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACKS"] },
+        "foodId": { "type": "string" },
+        "foodName": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["ICMR_NIN", "USDA_FDC", "OPEN_FOOD_FACTS", "CUSTOM_FOOD", "HOMEMADE_RECIPE"] },
+        "category": { "type": "string", "enum": ["INDIAN_MEAL", "INTERNATIONAL", "RAW_INGREDIENT", "COOKED_INGREDIENT", "HOMEMADE_RECIPE", "PACKAGED_FOOD", "CUSTOM"] },
+        "portionGrams": { "type": "number" },
+        "measureLabel": { "type": "string" },
+        "measureQuantity": { "type": "number" },
+        "calories": { "type": "integer" },
+        "proteinG": { "type": "number" },
+        "carbsG": { "type": "number" },
+        "fatG": { "type": "number" },
+        "fiberG": { "type": "number" },
+        "nutrientsPer100g": { "type": "object" },
+        "scaledNutrients": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "mealSlot", "foodId", "foodName", "sourceType", "category",
+        "portionGrams", "measureLabel", "measureQuantity", "calories", "proteinG",
+        "carbsG", "fatG", "fiberG", "nutrientsPer100g", "scaledNutrients",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CustomRecipe": {
+      "title": "CustomRecipe",
+      "description": "User-authored homemade recipe or custom food item with per-100g nutrient density.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "isRecipe": { "type": "boolean" },
+        "isVegetarian": { "type": "boolean" },
+        "servingLabel": { "type": "string" },
+        "servingGrams": { "type": "number" },
+        "totalBatchGrams": { "type": "number" },
+        "ingredientSummary": { "type": "array" },
+        "nutrientsPer100g": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "name", "category", "isRecipe", "isVegetarian", "servingLabel",
+        "servingGrams", "totalBatchGrams", "ingredientSummary", "nutrientsPer100g",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "MealPlanDoc": {
+      "title": "MealPlanDoc",
+      "description": "AI-curated daily or 7-day meal plan with deterministic application-computed nutrition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "planMode": { "type": "string", "enum": ["DAILY", "SEVEN_DAY"] },
+        "focusPreset": { "type": "string" },
+        "safeDailyCalorieTarget": { "type": "integer" },
+        "aiCoachSummary": { "type": "string" },
+        "safetyNotice": { "type": "string" },
+        "planJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "planMode", "focusPreset", "safeDailyCalorieTarget",
+        "aiCoachSummary", "safetyNotice", "planJson", "createdAt", "updatedAt"
+      ]
+    },
+    "HairJournalEntry": {
+      "title": "HairJournalEntry",
+      "description": "User hair progress journal entry with frontal/crown/top photographs, visual appearance ratings, shedding observations, and scalp condition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "frontalPhotoRef": { "type": "string" },
+        "crownPhotoRef": { "type": "string" },
+        "topPhotoRef": { "type": "string" },
+        "hairlineVisualScore": { "type": "integer" },
+        "crownVisualScore": { "type": "integer" },
+        "densityAppearanceScore": { "type": "integer" },
+        "sheddingLevel": { "type": "string", "enum": ["NORMAL_LOW", "MODERATE", "ELEVATED", "SEVERE_PERSISTENT"] },
+        "estimatedShedCount": { "type": "integer" },
+        "dandruffLevel": { "type": "string", "enum": ["NONE", "MILD", "MODERATE", "SEVERE"] },
+        "itchingLevel": { "type": "string", "enum": ["NONE", "MILD", "MODERATE", "SEVERE"] },
+        "scalpNotes": { "type": "string" },
+        "generalNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "frontalPhotoRef", "crownPhotoRef", "topPhotoRef",
+        "hairlineVisualScore", "crownVisualScore", "densityAppearanceScore",
+        "sheddingLevel", "estimatedShedCount", "dandruffLevel", "itchingLevel",
+        "scalpNotes", "generalNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "HairTreatmentRecord": {
+      "title": "HairTreatmentRecord",
+      "description": "User-entered clinician-prescribed hair treatment with reminder schedule, completion history, side effects, and follow-up date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productName": { "type": "string" },
+        "activeIngredients": { "type": "string" },
+        "ingredientsVerified": { "type": "boolean" },
+        "prescribedFrequency": { "type": "string" },
+        "weeklyTargetDoses": { "type": "integer" },
+        "startDate": { "type": "string" },
+        "reminderTime": { "type": "string" },
+        "reminderEnabled": { "type": "boolean" },
+        "completedDates": { "type": "array" },
+        "reportedSideEffects": { "type": "array" },
+        "sideEffectNotes": { "type": "string" },
+        "nextFollowUpDate": { "type": "string" },
+        "prescribingClinician": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "productName", "activeIngredients", "ingredientsVerified",
+        "prescribedFrequency", "weeklyTargetDoses", "startDate", "reminderTime",
+        "reminderEnabled", "completedDates", "reportedSideEffects", "sideEffectNotes",
+        "nextFollowUpDate", "prescribingClinician", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkoutSessionLog": {
+      "title": "WorkoutSessionLog",
+      "description": "Completed workout session record with focus category, duration, sets, volume, MET-based calories burned, exercises, and notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "focusType": {
+          "type": "string",
+          "enum": ["UPPER_PUSH", "UPPER_PULL", "LOWER_BODY", "FULL_BODY_METABOLIC", "CORE_MOBILITY"]
+        },
+        "workoutTitle": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "totalSetsCompleted": { "type": "integer" },
+        "totalVolumeKg": { "type": "number" },
+        "rpeScore": { "type": "integer" },
+        "estimatedCaloriesBurned": { "type": "integer" },
+        "exercisesCompleted": { "type": "array" },
+        "sessionNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "focusType", "workoutTitle", "durationMinutes",
+        "totalSetsCompleted", "totalVolumeKg", "rpeScore", "estimatedCaloriesBurned",
+        "exercisesCompleted", "sessionNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "BodyMetricLog": {
+      "title": "BodyMetricLog",
+      "description": "Lean body transformation check-in recording body weight, waist circumference, estimated body fat %, and lean mass.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "weightKg": { "type": "number" },
+        "waistCm": { "type": "number" },
+        "bodyFatPercent": { "type": "number" },
+        "leanMassKg": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "weightKg", "waistCm", "bodyFatPercent",
+        "leanMassKg", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "AssistantChatMessage": {
+      "title": "AssistantChatMessage",
+      "description": "User or AI Personal Health Assistant conversational turn grounded in the user's live Firestore data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "content": { "type": "string" },
+        "safetyTags": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "safetyTags", "createdAt"]
+    },
+    "QuestHistoryRecord": {
+      "title": "QuestHistoryRecord",
+      "description": "Immutable daily mission or weekly challenge completion/missed record keyed deterministically by {periodKey}_{questCode} to prevent duplicate XP rewards.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "periodKey": { "type": "string" },
+        "questCode": {
+          "type": "string",
+          "enum": [
+            "COMPLETE_BREAKFAST", "MEET_PROTEIN_TARGET", "EAT_FRUIT", "EAT_VEGETABLES",
+            "COMPLETE_WORKOUT", "COMPLETE_HYDRATION_GOAL", "FOLLOW_PRESCRIBED_TREATMENT",
+            "CONSISTENT_SLEEP_SCHEDULE", "WEEKLY_BALANCED_NUTRITION", "WEEKLY_STRENGTH_SPLIT",
+            "WEEKLY_HYDRATION_STREAK", "WEEKLY_HAIR_CONSISTENCY"
+          ]
+        },
+        "questTitle": { "type": "string" },
+        "periodType": { "type": "string", "enum": ["DAILY", "WEEKLY"] },
+        "status": { "type": "string", "enum": ["COMPLETED", "MISSED"] },
+        "xpAwarded": { "type": "integer" },
+        "attributeTarget": {
+          "type": "string",
+          "enum": ["NUTRITION", "STRENGTH", "ENDURANCE", "RECOVERY", "HAIR_CARE"]
+        },
+        "verifiedActivitySummary": { "type": "string" },
+        "healthyGuardrailPassed": { "type": "boolean" },
+        "completedAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "periodKey", "questCode", "questTitle", "periodType", "status",
+        "xpAwarded", "attributeTarget", "verifiedActivitySummary", "healthyGuardrailPassed",
+        "completedAtEpochMs", "createdAt", "updatedAt"
+      ]
+    },
+    "XpEvent": {
+      "title": "XpEvent",
+      "description": "Immutable ledger entry of verified XP awarded for completed activities.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "source": {
+          "type": "string",
+          "enum": [
+            "CALIBRATION", "HYDRATION_QUEST", "READINESS_QUEST",
+            "HAIR_PROTOCOL_CHECK", "FOOD_LOG", "RECIPE_CREATE", "MEAL_PLAN_ADOPT",
+            "HAIR_JOURNAL_LOG", "TREATMENT_ADHERENCE", "WORKOUT_COMPLETE", "BODY_METRIC_LOG",
+            "DAILY_QUEST_CLEAR", "WEEKLY_CHALLENGE_CLEAR"
+          ]
+        },
+        "title": { "type": "string" },
+        "xpDelta": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "source", "title", "xpDelta", "dateKey", "createdAt"]
+    },
+    "SmartGroceryItem": {
+      "title": "SmartGroceryItem",
+      "description": "Smart Grocery Planner item generated from meal plans or custom added by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "foodId": { "type": "string" },
+        "foodName": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "PRODUCE_VEGETABLES_FRUITS",
+            "PROTEIN_DAIRY_EGGS_MEAT",
+            "GRAINS_PULSES_LEGUMES",
+            "NUTS_SEEDS_HEALTHY_FATS",
+            "SPICES_CONDIMENTS_OTHER"
+          ]
+        },
+        "dailyQuantityGrams": { "type": "number" },
+        "weeklyQuantityGrams": { "type": "number" },
+        "quantityDisplayLabel": { "type": "string" },
+        "estimatedWeeklyCost": { "type": "number" },
+        "costSupported": { "type": "boolean" },
+        "currencySymbol": { "type": "string" },
+        "purchased": { "type": "boolean" },
+        "sourcePlanLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "foodId", "foodName", "category", "dailyQuantityGrams",
+        "weeklyQuantityGrams", "quantityDisplayLabel", "estimatedWeeklyCost",
+        "costSupported", "currencySymbol", "purchased", "sourcePlanLabel",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "NotificationPreferencesDoc": {
+      "title": "NotificationPreferencesDoc",
+      "description": "User notification reminder preferences for meals, hydration, workouts, treatments, weekly reports, and daily quests.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "masterRemindersEnabled": { "type": "boolean" },
+        "mealRemindersEnabled": { "type": "boolean" },
+        "mealReminderTime": { "type": "string" },
+        "hydrationRemindersEnabled": { "type": "boolean" },
+        "hydrationIntervalHours": { "type": "integer" },
+        "workoutRemindersEnabled": { "type": "boolean" },
+        "workoutReminderTime": { "type": "string" },
+        "treatmentRemindersEnabled": { "type": "boolean" },
+        "treatmentReminderTime": { "type": "string" },
+        "weeklyReportRemindersEnabled": { "type": "boolean" },
+        "weeklyReportDay": { "type": "string" },
+        "questRemindersEnabled": { "type": "boolean" },
+        "questReminderTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "masterRemindersEnabled", "mealRemindersEnabled", "mealReminderTime",
+        "hydrationRemindersEnabled", "hydrationIntervalHours", "workoutRemindersEnabled",
+        "workoutReminderTime", "treatmentRemindersEnabled", "treatmentReminderTime",
+        "weeklyReportRemindersEnabled", "weeklyReportDay", "questRemindersEnabled",
+        "questReminderTime", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Core player biometrics, goals, targets, and progression."
+    },
+    "/users/{userId}/health_profile/lifestyle": {
+      "schema": { "$ref": "#/entities/LifestyleProfile" },
+      "description": "User food preferences and fitness profile."
+    },
+    "/users/{userId}/health_profile/clinical": {
+      "schema": { "$ref": "#/entities/ClinicalProfile" },
+      "description": "User hair tracking context and clinician-entered medical information."
+    },
+    "/users/{userId}/health_profile/notifications": {
+      "schema": { "$ref": "#/entities/NotificationPreferencesDoc" },
+      "description": "User reminder preferences for meals, hydration, workouts, treatments, weekly reports, and quests."
+    },
+    "/users/{userId}/daily_checkins/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyCheckin" },
+      "description": "User daily hydration and readiness check-ins."
+    },
+    "/users/{userId}/food_logs/{logId}": {
+      "schema": { "$ref": "#/entities/FoodLogEntry" },
+      "description": "Portion-scaled meals and snacks logged by the user."
+    },
+    "/users/{userId}/custom_recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/CustomRecipe" },
+      "description": "Homemade recipes and custom foods saved by the user."
+    },
+    "/users/{userId}/meal_plans/{planId}": {
+      "schema": { "$ref": "#/entities/MealPlanDoc" },
+      "description": "Saved AI-generated daily and 7-day meal plans."
+    },
+    "/users/{userId}/hair_journal/{entryId}": {
+      "schema": { "$ref": "#/entities/HairJournalEntry" },
+      "description": "Hair progress journal entries with frontal, crown, and top photographs and observations."
+    },
+    "/users/{userId}/hair_treatments/{treatmentId}": {
+      "schema": { "$ref": "#/entities/HairTreatmentRecord" },
+      "description": "Clinician-prescribed hair treatment tracking, reminders, completion history, and side effects."
+    },
+    "/users/{userId}/workout_logs/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutSessionLog" },
+      "description": "Logged workout sessions with completed exercises and MET calorie expenditure."
+    },
+    "/users/{userId}/body_metrics/{metricId}": {
+      "schema": { "$ref": "#/entities/BodyMetricLog" },
+      "description": "Lean body transformation check-ins tracking weight, waist circumference, body fat %, and lean mass."
+    },
+    "/users/{userId}/assistant_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AssistantChatMessage" },
+      "description": "Conversational turns between the user and the AI Personal Health Assistant."
+    },
+    "/users/{userId}/quest_history/{questRecordId}": {
+      "schema": { "$ref": "#/entities/QuestHistoryRecord" },
+      "description": "Immutable daily quest and weekly challenge completion or missed records keyed deterministically by {periodKey}_{questCode}."
+    },
+    "/users/{userId}/xp_events/{eventId}": {
+      "schema": { "$ref": "#/entities/XpEvent" },
+      "description": "User verified XP activity ledger."
+    },
+    "/users/{userId}/grocery_items/{itemId}": {
+      "schema": { "$ref": "#/entities/SmartGroceryItem" },
+      "description": "Smart Grocery Planner items generated from meal plans or custom added by the user."
+    }
+  }
+}
