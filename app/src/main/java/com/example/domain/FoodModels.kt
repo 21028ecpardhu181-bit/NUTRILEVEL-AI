@@ -128,6 +128,10 @@ data class HouseholdMeasure(
  * [nutrientsPer100g] stores ONLY documented nutrient values present in the source database.
  * Missing nutrients are OMITTED from the map (never fabricated or defaulted to 0) so the UI
  * displays them as "Unavailable" rather than 0.
+ *
+ * Includes estimated Indian retail prices ([defaultPricePerKgInr], clearly marked as estimates
+ * and overridable by the user) as well as explicit [preparationState] ("Raw" vs "Cooked") and
+ * [weightBasisNote] (e.g. cooking yield or included cooking oil).
  */
 data class FoodCatalogItem(
     val foodId: String,
@@ -141,8 +145,29 @@ data class FoodCatalogItem(
     val defaultMeasure: HouseholdMeasure,
     val householdMeasures: List<HouseholdMeasure>,
     val nutrientsPer100g: Map<String, Double>,
-    val dataConfidenceNote: String = "Verified food composition data"
-)
+    val dataConfidenceNote: String = "Verified food composition data",
+    val preparationState: String = if (category == FoodCategory.RAW_INGREDIENT) "Raw" else "Cooked",
+    val weightBasisNote: String = if (category == FoodCategory.RAW_INGREDIENT) {
+        "Nutrients & weight measured on raw / dry basis"
+    } else {
+        "Nutrients & weight measured on cooked edible basis"
+    },
+    val defaultPricePerKgInr: Double = 120.0,
+    val priceUnitLabel: String = "kg",
+    val isAndhraStaple: Boolean = false
+) {
+    fun effectivePricePerKgInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        (customOverrides[foodId] ?: defaultPricePerKgInr).coerceAtLeast(1.0)
+
+    fun pricePer100gInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2(effectivePricePerKgInr(customOverrides) / 10.0)
+
+    fun costForGramsInr(portionGrams: Double, customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2((portionGrams.coerceAtLeast(0.0) / 1000.0) * effectivePricePerKgInr(customOverrides))
+
+    fun isCustomPriceApplied(customOverrides: Map<String, Double>): Boolean =
+        customOverrides.containsKey(foodId)
+}
 
 data class ScaledNutrientValue(
     val nutrient: NutrientKey,

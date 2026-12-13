@@ -293,6 +293,30 @@ data class MonthlyAnalyticsReport(
     val longTermTrends: List<String>
 )
 
+data class AffordableBudgetMealSuggestion(
+    val title: String,
+    val ingredientsSummary: String,
+    val calories: Int,
+    val proteinG: Int,
+    val estimatedCostInr: Int,
+    val dietTag: String
+)
+
+data class FoodBudgetEvaluation(
+    val dailyBudgetInr: Int,
+    val weeklyBudgetInr: Int,
+    val monthlyBudgetInr: Int,
+    val estimatedDailyExpenseInr: Double,
+    val estimatedWeeklyExpenseInr: Double,
+    val estimatedMonthlyExpenseInr: Double,
+    val targetCalories: Int,
+    val targetProteinG: Int,
+    val isWithinBudget: Boolean,
+    val isBudgetRealisticForTargets: Boolean,
+    val honestLimitationExplanation: String?,
+    val affordableMealSuggestions: List<AffordableBudgetMealSuggestion>
+)
+
 /**
  * Pure deterministic analytics and smart grocery planning engine.
  * Every metric is computed directly from the user's real saved Firestore records.
@@ -300,13 +324,13 @@ data class MonthlyAnalyticsReport(
 object AnalyticsAndPlanningEngine {
 
     /**
-     * Reference retail food cost index (in INR ₹ per 100g) for ICMR-NIN & USDA catalog staples.
-     * Used only when cost estimation is supported for the catalog food ID.
+     * Legacy fallback retail food cost index (in INR ₹ per 100g) for older custom IDs.
+     * Primary pricing is resolved dynamically via [FoodCompositionCatalog.findById] and custom user overrides.
      */
     private val REFERENCE_COST_INR_PER_100G: Map<String, Double> = mapOf(
-        "icmr_moong_dal_cooked" to 16.0,
+        "icmr_moong_dal_cooked" to 5.5,
         "icmr_masoor_dal_tadka" to 15.0,
-        "icmr_rajma_masala" to 18.0,
+        "icmr_rajma_masala" to 6.5,
         "icmr_chana_masala" to 15.0,
         "icmr_paneer_bhurji" to 42.0,
         "icmr_palak_paneer" to 36.0,
@@ -325,16 +349,191 @@ object AnalyticsAndPlanningEngine {
         "usda_chicken_breast_grilled" to 36.0,
         "usda_salmon_atlantic_cooked" to 110.0,
         "usda_oats_rolled_raw" to 22.0,
-        "usda_almonds_raw" to 85.0,
+        "usda_almonds_raw" to 75.0,
         "usda_walnuts_raw" to 95.0,
-        "usda_pumpkin_seeds_raw" to 75.0,
+        "usda_pumpkin_seeds_raw" to 65.0,
         "usda_flaxseeds_ground" to 32.0,
-        "usda_greek_yogurt_plain" to 28.0,
+        "usda_greek_yogurt_plain" to 25.0,
         "usda_tofu_firm" to 24.0,
         "usda_broccoli_steamed" to 18.0,
         "usda_sweet_potato_baked" to 8.0,
         "usda_banana_ripe" to 6.0
     )
+
+    fun resolvePricePer100gInr(
+        foodId: String,
+        customPriceOverrides: Map<String, Double> = emptyMap()
+    ): Double? {
+        val catalogItem = FoodCompositionCatalog.findById(foodId)
+        if (catalogItem != null) {
+            return catalogItem.pricePer100gInr(customPriceOverrides)
+        }
+        val customPerKg = customPriceOverrides[foodId]
+        if (customPerKg != null && customPerKg > 0.0) {
+            return NutrientEngine.round2(customPerKg / 10.0)
+        }
+        return REFERENCE_COST_INR_PER_100G[foodId]
+    }
+
+    /**
+     * Evaluates the user's daily food budget (`₹100`, `₹150`, `₹200`, or custom) against
+     * their active diet plan, today's logged food entries, and their calorie/protein targets
+     * (~1,950 kcal & 140 g protein). Provides an honest limitation explanation whenever the
+     * selected budget cannot realistically satisfy the targets.
+     */
+    fun evaluateFoodBudget(
+        dailyBudgetInr: Int,
+        targetCalories: Int,
+        targetProteinG: Int,
+        dietType: DietType,
+        todayEntries: List<FoodLogEntry>,
+        activeDietPlan: ComputedDietPlan?,
+        customPriceOverrides: Map<String, Double> = emptyMap()
+    ): FoodBudgetEvaluation {
+        val safeBudget = dailyBudgetInr.coerceIn(30, 5000)
+        val loggedTodayCost = todayEntries.sumOf { entry ->
+            val per100g = resolvePricePer100gInr(entry.foodId, customPriceOverrides) ?: 10.0
+            (entry.portionGrams / 100.0) * per100g
+        }
+        val activePlanDailyCost = activeDietPlan?.averageDailyCostInr(customPriceOverrides) ?: 0.0
+
+        val estimatedDaily = when {
+            activePlanDailyCost > 0.0 -> activePlanDailyCost
+            loggedTodayCost > 0.0 -> NutrientEngine.round2(loggedTodayCost)
+            else -> {
+                // Estimate realistic baseline daily cost for targetProteinG & targetCalories
+                val minCostPerGramProtein = if (dietType == DietType.VEGETARIAN) 0.72 else 0.68
+                NutrientEngine.round2((targetProteinG * minCostPerGramProtein) + 32.0)
+            }
+        }
+        val estimatedWeekly = NutrientEngine.round2(estimatedDaily * 7.0)
+        val estimatedMonthly = NutrientEngine.round2(estimatedDaily * 30.0)
+
+        // Minimum realistic daily cost in India (Andhra Pradesh retail prices) to hit ~140g protein & ~1,950 kcal:
+        // Even using the most affordable protein staples (soya chunks ₹130/kg = ₹0.25/g protein,
+        // roasted chana/dal ₹110-140/kg, rice ₹55/kg, eggs ₹140/kg, cooking oil & vegetables),
+        // achieving 140g protein + 1,950 balanced calories + micronutrients realistically costs at least ~₹95-₹105/day.
+        // With daily chicken breast, paneer, or fish, it realistically requires ~₹145-₹210/day.
+        val minimumRealisticBudgetInr = ((targetProteinG * 0.52) + (targetCalories * 0.012)).roundToInt().coerceAtLeast(90)
+        val comfortableNonVegOrPaneerBudgetInr = ((targetProteinG * 0.95) + 35).roundToInt()
+
+        val isRealistic = safeBudget >= minimumRealisticBudgetInr
+        val isWithin = estimatedDaily <= safeBudget + 5.0
+
+        val honestLimitation = when {
+            safeBudget < minimumRealisticBudgetInr -> {
+                "Honest Budget Limitation: A daily budget of ₹$safeBudget/day cannot realistically provide ${targetProteinG}g protein and $targetCalories kcal from whole foods at typical Indian retail prices (minimum realistic floor is ~₹$minimumRealisticBudgetInr–₹110/day even when relying heavily on soya chunks, dal, rice, and peanuts). Either increase your daily budget to ₹100–₹150/day or rely primarily on soya chunks (meal maker), Andhra toor/moong dal, and roasted chana."
+            }
+            safeBudget <= 115 && targetProteinG >= 130 -> {
+                "Tight Budget Notice (₹$safeBudget/day for ${targetProteinG}g protein): Daily chicken breast (~₹260/kg), paneer (~₹380/kg), or fish will exceed ₹$safeBudget/day. To hit ${targetProteinG}g protein and $targetCalories kcal within ₹$safeBudget/day, your plan must get 60–70% of its protein from Soya Chunks (Meal Maker at ~₹13/100g for 52g protein), Boiled Egg Whites/Whole Eggs, Roasted Chana (Putnalu), and Andhra Dal (Kandipappu)."
+            }
+            !isWithin && activePlanDailyCost > 0.0 -> {
+                "Current meal plan averages ₹${estimatedDaily.roundToInt()}/day, which is ₹${(estimatedDaily - safeBudget).roundToInt()} above your ₹$safeBudget/day target. Use the 1-tap Ingredient Swap in the Diet Planner to replace higher-cost items (e.g., Chicken/Paneer/Almonds) with Soya Chunks, Eggs, Tofu, or Peanuts."
+            }
+            safeBudget < comfortableNonVegOrPaneerBudgetInr && (activeDietPlan?.focusPreset == DietPlanPreset.HIGH_PROTEIN_NON_VEG || dietType == DietType.VEGETARIAN) -> {
+                "Budget Tip: At ₹$safeBudget/day, combine 1 daily serving of Chicken/Eggs or Paneer/Tofu with Soya Chunks (Meal Maker) and Andhra Dal to sustain ${targetProteinG}g protein without overspending."
+            }
+            else -> null
+        }
+
+        val suggestions = buildAffordableMealSuggestions(
+            dailyBudgetInr = safeBudget,
+            dietType = dietType
+        )
+
+        return FoodBudgetEvaluation(
+            dailyBudgetInr = safeBudget,
+            weeklyBudgetInr = safeBudget * 7,
+            monthlyBudgetInr = safeBudget * 30,
+            estimatedDailyExpenseInr = estimatedDaily,
+            estimatedWeeklyExpenseInr = estimatedWeekly,
+            estimatedMonthlyExpenseInr = estimatedMonthly,
+            targetCalories = targetCalories,
+            targetProteinG = targetProteinG,
+            isWithinBudget = isWithin,
+            isBudgetRealisticForTargets = isRealistic,
+            honestLimitationExplanation = honestLimitation,
+            affordableMealSuggestions = suggestions
+        )
+    }
+
+    private fun buildAffordableMealSuggestions(
+        dailyBudgetInr: Int,
+        dietType: DietType
+    ): List<AffordableBudgetMealSuggestion> {
+        val isVeg = dietType == DietType.VEGETARIAN || dietType == DietType.VEGAN
+        return buildList {
+            // Tier 1: Ultra-budget staples (fits ₹100/day)
+            add(
+                AffordableBudgetMealSuggestion(
+                    title = "Andhra Meal Maker (Soya Chunks) Curry + Sona Masoori Rice + Kandipappu",
+                    ingredientsSummary = "60g raw soya chunks + 150g cooked Andhra toor dal + 180g cooked Sona Masoori rice + 5g oil",
+                    calories = 625,
+                    proteinG = 45,
+                    estimatedCostInr = 28,
+                    dietTag = "Vegetarian • High Protein/Rupee"
+                )
+            )
+            if (!isVeg) {
+                add(
+                    AffordableBudgetMealSuggestion(
+                        title = "Andhra Atukulu Upma (Vegetable Poha) + 2 Whole Boiled Eggs & 3 Egg Whites",
+                        ingredientsSummary = "170g cooked poha with peanuts & curry leaves + 2 whole eggs + 3 egg whites",
+                        calories = 490,
+                        proteinG = 31,
+                        estimatedCostInr = 34,
+                        dietTag = "Eggetarian / Non-Veg • Budget"
+                    )
+                )
+            } else {
+                add(
+                    AffordableBudgetMealSuggestion(
+                        title = "Rolled Oats Porridge with Toned Milk, Soya Granules & Verusenaga Palli",
+                        ingredientsSummary = "55g raw oats + 250ml toned milk + 35g raw soya granules + 15g roasted peanuts",
+                        calories = 560,
+                        proteinG = 37,
+                        estimatedCostInr = 33,
+                        dietTag = "Vegetarian • Breakfast"
+                    )
+                )
+            }
+            add(
+                AffordableBudgetMealSuggestion(
+                    title = "Spiced Senagalu Sundal (Boiled Chickpeas) + Putnalu (Roasted Chana) + Banana",
+                    ingredientsSummary = "100g boiled chickpeas + 40g roasted chana + 1 medium banana (Aratipandu)",
+                    calories = 395,
+                    proteinG = 18,
+                    estimatedCostInr = 18,
+                    dietTag = "Vegetarian • Evening Snack"
+                )
+            )
+            if (dailyBudgetInr >= 140) {
+                if (!isVeg) {
+                    add(
+                        AffordableBudgetMealSuggestion(
+                            title = "Grilled Chicken Breast / Andhra Chepala Pulusu + 2 Whole Wheat Rotis + Perugu",
+                            ingredientsSummary = "160g raw chicken breast (or 180g Rohu fish curry) + 2 phulka rotis + 100g curd",
+                            calories = 495,
+                            proteinG = 46,
+                            estimatedCostInr = 58,
+                            dietTag = "Non-Vegetarian • Lean Six-Pack"
+                        )
+                    )
+                } else {
+                    add(
+                        AffordableBudgetMealSuggestion(
+                            title = "Firm Soy Tofu / Low-Fat Paneer Tikka Bhurji + 2 Whole Wheat Rotis + Vepudu",
+                            ingredientsSummary = "140g firm tofu (or 110g low-fat paneer) + 2 rotis + 120g Andhra veg vepudu",
+                            calories = 510,
+                            proteinG = 32,
+                            estimatedCostInr = 48,
+                            dietTag = "Vegetarian • High-Protein Dinner"
+                        )
+                    )
+                }
+            }
+        }
+    }
 
     fun buildDailyReport(
         todayDateKey: String,
@@ -702,14 +901,16 @@ object AnalyticsAndPlanningEngine {
     }
 
     /**
-     * Generates a Smart Grocery List directly from the user's selected/active `ComputedDietPlan`,
-     * or derives a baseline whole-food grocery list from their saved `FullHealthProfile` preferences
-     * and verified ICMR-NIN / USDA catalog when no AI meal plan is currently active.
+     * Generates a 7-day consolidated Smart Grocery List directly from the user's selected/active
+     * `ComputedDietPlan`, combining duplicate ingredients across all days and meals and calculating
+     * total 7-day ingredient quantities, estimated prices, and weekly food expenditure.
+     * Falls back to profile-aligned Andhra Pradesh & Indian staples when no meal plan is active.
      */
     fun generateSmartGroceryList(
         userId: String,
         fullProfile: FullHealthProfile,
-        activeDietPlan: ComputedDietPlan?
+        activeDietPlan: ComputedDietPlan?,
+        customPriceOverrides: Map<String, Double> = emptyMap()
     ): List<SmartGroceryItem> {
         val currencySymbol = if (fullProfile.core.country.contains("India", ignoreCase = true)) "₹" else "$"
         val currencyDivisor = if (currencySymbol == "₹") 1.0 else 35.0
@@ -718,7 +919,7 @@ object AnalyticsAndPlanningEngine {
             val dayCount = activeDietPlan.days.size.coerceAtLeast(1)
             val aggregatedGramsByFoodId = LinkedHashMap<String, Double>()
             val foodNameById = LinkedHashMap<String, String>()
-            val householdNoteById = LinkedHashMap<String, String>()
+            val prepStateById = LinkedHashMap<String, String>()
 
             for (day in activeDietPlan.days) {
                 for (meal in day.meals) {
@@ -726,8 +927,9 @@ object AnalyticsAndPlanningEngine {
                         val key = ing.foodId.ifBlank { ing.foodName.lowercase().replace(" ", "_") }
                         aggregatedGramsByFoodId[key] = (aggregatedGramsByFoodId[key] ?: 0.0) + ing.portionGrams
                         foodNameById[key] = ing.foodName
-                        if (ing.householdNote.isNotBlank()) {
-                            householdNoteById[key] = ing.householdNote
+                        val catalogItem = FoodCompositionCatalog.findById(key)
+                        if (catalogItem != null) {
+                            prepStateById[key] = catalogItem.preparationState
                         }
                     }
                 }
@@ -738,19 +940,16 @@ object AnalyticsAndPlanningEngine {
                 val weeklyGrams = NutrientEngine.round2(dailyGrams * 7.0)
                 val name = foodNameById[foodId] ?: foodId
                 val category = classifyGroceryCategory(foodId, name)
-                val refCostInrPer100g = REFERENCE_COST_INR_PER_100G[foodId]
-                val costSupported = refCostInrPer100g != null
+                val refCostInrPer100g = resolvePricePer100gInr(foodId, customPriceOverrides)
+                val costSupported = refCostInrPer100g != null && refCostInrPer100g > 0.0
                 val weeklyCost = if (refCostInrPer100g != null) {
                     NutrientEngine.round2(((weeklyGrams / 100.0) * refCostInrPer100g) / currencyDivisor)
                 } else {
                     0.0
                 }
-                val note = householdNoteById[foodId]
-                val label = if (!note.isNullOrBlank()) {
-                    "$note/day • ${formatGramsShort(weeklyGrams)}/week"
-                } else {
-                    "${formatGramsShort(dailyGrams)}/day • ${formatGramsShort(weeklyGrams)}/week"
-                }
+                val prep = prepStateById[foodId]
+                val prepSuffix = if (!prep.isNullOrBlank()) " ($prep)" else ""
+                val label = "${formatGramsShort(dailyGrams)}/day • ${formatGramsShort(weeklyGrams)}/7-day$prepSuffix"
 
                 SmartGroceryItem(
                     id = "groc_${foodId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(60)}",
@@ -760,38 +959,39 @@ object AnalyticsAndPlanningEngine {
                     category = category.name,
                     dailyQuantityGrams = dailyGrams,
                     weeklyQuantityGrams = weeklyGrams,
-                    quantityDisplayLabel = label,
+                    quantityDisplayLabel = label.take(80),
                     estimatedWeeklyCost = weeklyCost,
                     costSupported = costSupported,
                     currencySymbol = currencySymbol,
                     purchased = false,
-                    sourcePlanLabel = "${activeDietPlan.planMode.label} (${activeDietPlan.focusPreset.label})"
+                    sourcePlanLabel = "${activeDietPlan.planMode.label} (${activeDietPlan.focusPreset.label})".take(80)
                 )
             }
         }
 
-        // Fallback when user clicks "Generate from Profile Targets & Catalog" before running AI Meal Planner:
-        // Selects diet-compliant whole foods from the verified ICMR-NIN & USDA catalog.
+        // Fallback when user generates from Profile Targets & Catalog before running AI Meal Planner:
+        // Selects diet-compliant high-protein Andhra Pradesh & Indian staples from the verified catalog.
         val dietType = fullProfile.lifestyle.dietEnum()
         val allergies = fullProfile.lifestyle.allergies.map { it.lowercase() }
         val disliked = fullProfile.lifestyle.dislikedIngredients.map { it.lowercase() }
 
         val candidateFoods = FoodCompositionCatalog.verifiedFoods.filter { item ->
             val dietOk = when (dietType) {
-                DietType.VEGETARIAN, DietType.VEGAN -> item.isVegetarian && !item.name.contains("Egg", ignoreCase = true) && (dietType != DietType.VEGAN || (!item.name.contains("Paneer", ignoreCase = true) && !item.name.contains("Curd", ignoreCase = true) && !item.name.contains("Yogurt", ignoreCase = true)))
-                DietType.EGGETARIAN -> item.isVegetarian || item.name.contains("Egg", ignoreCase = true)
+                DietType.VEGETARIAN, DietType.VEGAN -> item.isVegetarian && !item.isEgg &&
+                    (dietType != DietType.VEGAN || item.isVegan)
+                DietType.EGGETARIAN -> item.isVegetarian || item.isEgg
                 else -> true
             }
             val allergyOk = allergies.none { a -> a.isNotBlank() && item.name.lowercase().contains(a) }
             val dislikedOk = disliked.none { d -> d.isNotBlank() && item.name.lowercase().contains(d) }
             dietOk && allergyOk && dislikedOk
-        }.take(10)
+        }.sortedByDescending { if (it.isAndhraStaple) 1 else 0 }.take(12)
 
         return candidateFoods.map { item ->
-            val dailyG = item.defaultMeasure.gramsPerUnit.coerceIn(30.0, 250.0)
+            val dailyG = item.defaultMeasure.gramsPerUnit.coerceIn(15.0, 250.0)
             val weeklyG = NutrientEngine.round2(dailyG * 7.0)
-            val refCostInr = REFERENCE_COST_INR_PER_100G[item.foodId]
-            val costSupported = refCostInr != null
+            val refCostInr = resolvePricePer100gInr(item.foodId, customPriceOverrides)
+            val costSupported = refCostInr != null && refCostInr > 0.0
             val weeklyCost = if (refCostInr != null) {
                 NutrientEngine.round2(((weeklyG / 100.0) * refCostInr) / currencyDivisor)
             } else {
@@ -805,26 +1005,29 @@ object AnalyticsAndPlanningEngine {
                 category = classifyGroceryCategory(item.foodId, item.name).name,
                 dailyQuantityGrams = dailyG,
                 weeklyQuantityGrams = weeklyG,
-                quantityDisplayLabel = "${item.defaultMeasure.label}/day • ${formatGramsShort(weeklyG)}/week",
+                quantityDisplayLabel = "${formatGramsShort(dailyG)}/day • ${formatGramsShort(weeklyG)}/7-day (${item.preparationState})".take(80),
                 estimatedWeeklyCost = weeklyCost,
                 costSupported = costSupported,
                 currencySymbol = currencySymbol,
                 purchased = false,
-                sourcePlanLabel = "Profile Diet (${dietType.label} • ${fullProfile.lifestyle.dailyFoodBudget})"
+                sourcePlanLabel = "Profile Diet (${dietType.label} • ${fullProfile.lifestyle.dailyFoodBudget})".take(80)
             )
         }
     }
 
+    fun calculateWeeklyGroceryExpenditure(items: List<SmartGroceryItem>): Double =
+        NutrientEngine.round2(items.filter { it.costSupported }.sumOf { it.estimatedWeeklyCost })
+
     fun classifyGroceryCategory(foodId: String, foodName: String): GroceryCategory {
         val text = "$foodId $foodName".lowercase()
         return when {
-            listOf("spinach", "palak", "broccoli", "amla", "guava", "banana", "sweet potato", "vegetable", "fruit", "salad", "tomato", "carrot").any { text.contains(it) } ->
+            listOf("spinach", "palak", "broccoli", "amla", "guava", "banana", "aratipandu", "sweet potato", "vegetable", "vepudu", "poriyal", "fruit", "salad", "tomato", "carrot").any { text.contains(it) } ->
                 GroceryCategory.PRODUCE_VEGETABLES_FRUITS
-            listOf("paneer", "chicken", "egg", "fish", "rohu", "salmon", "curd", "dahi", "yogurt", "tofu", "milk", "whey").any { text.contains(it) } ->
+            listOf("paneer", "chicken", "egg", "fish", "rohu", "chepala", "salmon", "curd", "perugu", "dahi", "yogurt", "tofu", "milk", "soya", "meal maker", "whey").any { text.contains(it) } ->
                 GroceryCategory.PROTEIN_DAIRY_EGGS_MEAT
-            listOf("almond", "walnut", "pumpkin seed", "flax", "seed", "nut", "ghee", "oil", "peanut").any { text.contains(it) } ->
+            listOf("almond", "walnut", "pumpkin seed", "flax", "seed", "nut", "ghee", "oil", "peanut", "palli").any { text.contains(it) } ->
                 GroceryCategory.NUTS_SEEDS_HEALTHY_FATS
-            listOf("dal", "moong", "masoor", "rajma", "chana", "sattu", "roti", "wheat", "rice", "oats", "idli", "millet", "quinoa").any { text.contains(it) } ->
+            listOf("dal", "pappu", "moong", "masoor", "rajma", "chana", "senagalu", "sattu", "roti", "wheat", "rice", "sona masoori", "oats", "poha", "atukulu", "idli", "millet", "quinoa").any { text.contains(it) } ->
                 GroceryCategory.GRAINS_PULSES_LEGUMES
             else -> GroceryCategory.SPICES_CONDIMENTS_OTHER
         }

@@ -147,16 +147,7 @@ class PlayerRepository(
             val snap = userRef.get().await()
             if (!snap.exists()) {
                 val safeName = fallbackDisplayName.trim().take(50).ifEmpty { "Awakened Player" }
-                val defaultTargets = NutritionCalculator.calculateTargets(
-                    age = 25,
-                    sex = BiologicalSex.OTHER,
-                    heightCm = 170.0,
-                    weightKg = 70.0,
-                    activityLevel = ActivityLevel.MODERATE,
-                    goal = PrimaryGoal.LEAN_RECOMP,
-                    dietType = DietType.NON_VEGETARIAN,
-                    healthGoals = listOf(HealthGoalOption.GENERAL_HEALTH)
-                )
+                val defaultTargets = NutritionCalculator.leanAestheticSixPackTargets()
                 val initial = PlayerProfile(
                     userId = uid,
                     displayName = safeName,
@@ -164,6 +155,8 @@ class PlayerRepository(
                     calibrated = false,
                     onboardingStep = 1,
                     totalXp = 0,
+                    primaryGoal = PrimaryGoal.LEAN_RECOMP.name,
+                    healthGoals = listOf(HealthGoalOption.FAT_LOSS.name, HealthGoalOption.LEAN_MUSCLE.name),
                     targetCalories = defaultTargets.calories,
                     targetProteinG = defaultTargets.proteinG,
                     targetCarbsG = defaultTargets.carbsG,
@@ -400,6 +393,63 @@ class PlayerRepository(
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateNutritionTargets(
+        userId: String,
+        targetCalories: Int,
+        targetProteinG: Int,
+        targetFatG: Int,
+        targetCarbsG: Int,
+        targetFiberG: Int,
+        primaryGoal: PrimaryGoal = PrimaryGoal.LEAN_RECOMP,
+        dailyFoodBudgetLabel: String? = null
+    ): Result<Unit> {
+        val path = "users/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user mismatch" }
+            val safeCalories = targetCalories.coerceIn(1200, 6000)
+            val safeProtein = targetProteinG.coerceIn(45, 350)
+            val safeFat = targetFatG.coerceIn(30, 220)
+            val safeCarbs = targetCarbsG.coerceIn(40, 750)
+            val safeFiber = targetFiberG.coerceIn(20, 70)
+
+            val userRef = db.collection("users").document(uid)
+            val batch = db.batch()
+            batch.update(
+                userRef,
+                mapOf(
+                    "primaryGoal" to primaryGoal.name,
+                    "targetCalories" to safeCalories,
+                    "targetProteinG" to safeProtein,
+                    "targetFatG" to safeFat,
+                    "targetCarbsG" to safeCarbs,
+                    "targetFiberG" to safeFiber,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            if (!dailyFoodBudgetLabel.isNullOrBlank()) {
+                val lifestyleRef = userRef.collection("health_profile").document("lifestyle")
+                val lifestyleSnap = lifestyleRef.get().await()
+                if (lifestyleSnap.exists()) {
+                    batch.update(
+                        lifestyleRef,
+                        mapOf(
+                            "dailyFoodBudget" to dailyFoodBudgetLabel.trim().take(40),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+            }
+            batch.commit().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

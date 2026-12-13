@@ -216,6 +216,37 @@ class PlayerViewModel(
         }
     }
 
+    fun updateCustomNutritionTargets(
+        targetCalories: Int,
+        targetProteinG: Int,
+        targetFatG: Int,
+        targetCarbsG: Int,
+        targetFiberG: Int,
+        dailyBudgetInr: Int? = null
+    ) {
+        viewModelScope.launch {
+            _isSaving.value = true
+            if (dailyBudgetInr != null) {
+                preferencesManager.setDailyBudgetInr(dailyBudgetInr)
+            }
+            val budgetLabel = dailyBudgetInr?.let { "₹${it.coerceIn(50, 2000)}/day" }
+            repository.updateNutritionTargets(
+                userId = currentUserId,
+                targetCalories = targetCalories,
+                targetProteinG = targetProteinG,
+                targetFatG = targetFatG,
+                targetCarbsG = targetCarbsG,
+                targetFiberG = targetFiberG,
+                dailyFoodBudgetLabel = budgetLabel
+            ).onSuccess {
+                _statusBanner.value = "FITNESS TARGETS UPDATED • ${targetCalories} kcal • ${targetProteinG}g Protein"
+            }.onFailure { error ->
+                _statusBanner.value = error.localizedMessage ?: "Failed to update nutrition targets."
+            }
+            _isSaving.value = false
+        }
+    }
+
     private companion object {
         const val TAG = "PlayerVM"
     }

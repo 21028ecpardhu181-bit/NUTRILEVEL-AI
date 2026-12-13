@@ -1,0 +1,1211 @@
+package com.example.ui.icons
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
+
+/**
+ * Lightweight Material-style 24dp vector icons used by NutriLevel AI.
+ * Replaces the ~20 MB `material-icons-extended` dependency (~20,000+ unused icon classes)
+ * to dramatically shrink APK size and speed up mobile installation.
+ */
+private inline fun icon24(
+    name: String,
+    autoMirror: Boolean = false,
+    crossinline block: PathBuilder.() -> Unit
+): ImageVector = ImageVector.Builder(
+    name = name,
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+    autoMirror = autoMirror
+).apply {
+    path(
+        fill = SolidColor(Color.Black),
+        fillAlpha = 1f,
+        stroke = null,
+        strokeAlpha = 1f,
+        strokeLineWidth = 1f,
+        strokeLineCap = StrokeCap.Butt,
+        strokeLineJoin = StrokeJoin.Bevel,
+        strokeLineMiter = 1f,
+        pathFillType = PathFillType.NonZero
+    ) {
+        block()
+    }
+}.build()
+
+private var _logout: ImageVector? = null
+val Icons.AutoMirrored.Filled.Logout: ImageVector
+    get() = _logout ?: icon24("Logout", autoMirror = true) {
+        moveTo(17f, 7f)
+        lineTo(15.59f, 8.41f)
+        lineTo(18.17f, 11f)
+        horizontalLineTo(8f)
+        verticalLineTo(13f)
+        horizontalLineTo(18.17f)
+        lineTo(15.59f, 15.58f)
+        lineTo(17f, 17f)
+        lineTo(22f, 12f)
+        close()
+        moveTo(4f, 5f)
+        horizontalLineTo(12f)
+        verticalLineTo(3f)
+        horizontalLineTo(4f)
+        curveTo(2.9f, 3f, 2f, 3.9f, 2f, 5f)
+        verticalLineTo(19f)
+        curveTo(2f, 20.1f, 2.9f, 21f, 4f, 21f)
+        horizontalLineTo(12f)
+        verticalLineTo(19f)
+        horizontalLineTo(4f)
+        verticalLineTo(5f)
+        close()
+    }.also { _logout = it }
+
+private var _addAPhoto: ImageVector? = null
+val Icons.Filled.AddAPhoto: ImageVector
+    get() = _addAPhoto ?: icon24("AddAPhoto") {
+        moveTo(3f, 4f)
+        verticalLineTo(1f)
+        horizontalLineTo(5f)
+        verticalLineTo(4f)
+        horizontalLineTo(8f)
+        verticalLineTo(6f)
+        horizontalLineTo(5f)
+        verticalLineTo(9f)
+        horizontalLineTo(3f)
+        verticalLineTo(6f)
+        horizontalLineTo(0f)
+        verticalLineTo(4f)
+        horizontalLineTo(3f)
+        close()
+        moveTo(6f, 10f)
+        verticalLineTo(7f)
+        horizontalLineTo(9f)
+        verticalLineTo(4f)
+        horizontalLineTo(16f)
+        lineTo(17.83f, 6f)
+        horizontalLineTo(21f)
+        curveTo(22.1f, 6f, 23f, 6.9f, 23f, 8f)
+        verticalLineTo(20f)
+        curveTo(23f, 21.1f, 22.1f, 22f, 21f, 22f)
+        horizontalLineTo(5f)
+        curveTo(3.9f, 22f, 3f, 21.1f, 3f, 20f)
+        verticalLineTo(10f)
+        horizontalLineTo(6f)
+        close()
+        moveTo(13f, 19f)
+        curveTo(15.76f, 19f, 18f, 16.76f, 18f, 14f)
+        curveTo(18f, 11.24f, 15.76f, 9f, 13f, 9f)
+        curveTo(10.24f, 9f, 8f, 11.24f, 8f, 14f)
+        curveTo(8f, 16.76f, 10.24f, 19f, 13f, 19f)
+        close()
+        moveTo(9.8f, 14f)
+        curveTo(9.8f, 15.77f, 11.23f, 17.2f, 13f, 17.2f)
+        curveTo(14.77f, 17.2f, 16.2f, 15.77f, 16.2f, 14f)
+        curveTo(16.2f, 12.23f, 14.77f, 10.8f, 13f, 10.8f)
+        curveTo(11.23f, 10.8f, 9.8f, 12.23f, 9.8f, 14f)
+        close()
+    }.also { _addAPhoto = it }
+
+private var _addCircleOutline: ImageVector? = null
+val Icons.Filled.AddCircleOutline: ImageVector
+    get() = _addCircleOutline ?: icon24("AddCircleOutline") {
+        moveTo(13f, 7f)
+        horizontalLineTo(11f)
+        verticalLineTo(11f)
+        horizontalLineTo(7f)
+        verticalLineTo(13f)
+        horizontalLineTo(11f)
+        verticalLineTo(17f)
+        horizontalLineTo(13f)
+        verticalLineTo(13f)
+        horizontalLineTo(17f)
+        verticalLineTo(11f)
+        horizontalLineTo(13f)
+        verticalLineTo(7f)
+        close()
+        moveTo(12f, 2f)
+        curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+        reflectiveCurveTo(6.48f, 22f, 12f, 22f)
+        reflectiveCurveTo(22f, 17.52f, 22f, 12f)
+        reflectiveCurveTo(17.52f, 2f, 12f, 2f)
+        close()
+        moveTo(12f, 20f)
+        curveTo(7.59f, 20f, 4f, 16.41f, 4f, 12f)
+        reflectiveCurveTo(7.59f, 4f, 12f, 4f)
+        reflectiveCurveTo(20f, 7.59f, 20f, 12f)
+        reflectiveCurveTo(16.41f, 20f, 12f, 20f)
+        close()
+    }.also { _addCircleOutline = it }
+
+private var _alarm: ImageVector? = null
+val Icons.Filled.Alarm: ImageVector
+    get() = _alarm ?: icon24("Alarm") {
+        moveTo(22f, 5.72f)
+        lineTo(17.4f, 1.86f)
+        lineTo(16.11f, 3.39f)
+        lineTo(20.71f, 7.25f)
+        lineTo(22f, 5.72f)
+        close()
+        moveTo(7.88f, 3.39f)
+        lineTo(6.6f, 1.86f)
+        lineTo(2f, 5.71f)
+        lineTo(3.29f, 7.24f)
+        lineTo(7.88f, 3.39f)
+        close()
+        moveTo(12.5f, 8f)
+        horizontalLineTo(11f)
+        verticalLineTo(14f)
+        lineTo(15.75f, 16.85f)
+        lineTo(16.5f, 15.62f)
+        lineTo(12.5f, 13.25f)
+        verticalLineTo(8f)
+        close()
+        moveTo(12f, 4f)
+        curveTo(7.03f, 4f, 3f, 8.03f, 3f, 13f)
+        reflectiveCurveTo(7.02f, 22f, 12f, 22f)
+        curveTo(16.97f, 22f, 21f, 17.97f, 21f, 13f)
+        reflectiveCurveTo(16.97f, 4f, 12f, 4f)
+        close()
+        moveTo(12f, 20f)
+        curveTo(8.13f, 20f, 5f, 16.87f, 5f, 13f)
+        reflectiveCurveTo(8.13f, 6f, 12f, 6f)
+        reflectiveCurveTo(19f, 9.13f, 19f, 13f)
+        reflectiveCurveTo(15.87f, 20f, 12f, 20f)
+        close()
+    }.also { _alarm = it }
+
+private var _autoAwesome: ImageVector? = null
+val Icons.Filled.AutoAwesome: ImageVector
+    get() = _autoAwesome ?: icon24("AutoAwesome") {
+        moveTo(19f, 9f)
+        lineTo(20.25f, 6.25f)
+        lineTo(23f, 5f)
+        lineTo(20.25f, 3.75f)
+        lineTo(19f, 1f)
+        lineTo(17.75f, 3.75f)
+        lineTo(15f, 5f)
+        lineTo(17.75f, 6.25f)
+        close()
+        moveTo(11.5f, 9.5f)
+        lineTo(9f, 4f)
+        lineTo(6.5f, 9.5f)
+        lineTo(1f, 12f)
+        lineTo(6.5f, 14.5f)
+        lineTo(9f, 20f)
+        lineTo(11.5f, 14.5f)
+        lineTo(17f, 12f)
+        close()
+        moveTo(19f, 15f)
+        lineTo(17.75f, 17.75f)
+        lineTo(15f, 19f)
+        lineTo(17.75f, 20.25f)
+        lineTo(19f, 23f)
+        lineTo(20.25f, 20.25f)
+        lineTo(23f, 19f)
+        lineTo(20.25f, 17.75f)
+        close()
+    }.also { _autoAwesome = it }
+
+private var _barChart: ImageVector? = null
+val Icons.Filled.BarChart: ImageVector
+    get() = _barChart ?: icon24("BarChart") {
+        moveTo(4f, 9f)
+        horizontalLineTo(8f)
+        verticalLineTo(20f)
+        horizontalLineTo(4f)
+        close()
+        moveTo(10f, 4f)
+        horizontalLineTo(14f)
+        verticalLineTo(20f)
+        horizontalLineTo(10f)
+        close()
+        moveTo(16f, 13f)
+        horizontalLineTo(20f)
+        verticalLineTo(20f)
+        horizontalLineTo(16f)
+        close()
+    }.also { _barChart = it }
+
+private var _bookmark: ImageVector? = null
+val Icons.Filled.Bookmark: ImageVector
+    get() = _bookmark ?: icon24("Bookmark") {
+        moveTo(17f, 3f)
+        horizontalLineTo(7f)
+        curveTo(5.9f, 3f, 5f, 3.9f, 5f, 5f)
+        verticalLineTo(21f)
+        lineTo(12f, 18f)
+        lineTo(19f, 21f)
+        verticalLineTo(5f)
+        curveTo(19f, 3.9f, 18.1f, 3f, 17f, 3f)
+        close()
+    }.also { _bookmark = it }
+
+private var _calendarMonth: ImageVector? = null
+val Icons.Filled.CalendarMonth: ImageVector
+    get() = _calendarMonth ?: icon24("CalendarMonth") {
+        moveTo(19f, 4f)
+        horizontalLineTo(18f)
+        verticalLineTo(2f)
+        horizontalLineTo(16f)
+        verticalLineTo(4f)
+        horizontalLineTo(8f)
+        verticalLineTo(2f)
+        horizontalLineTo(6f)
+        verticalLineTo(4f)
+        horizontalLineTo(5f)
+        curveTo(3.89f, 4f, 3f, 4.9f, 3f, 6f)
+        verticalLineTo(20f)
+        curveTo(3f, 21.1f, 3.89f, 22f, 5f, 22f)
+        horizontalLineTo(19f)
+        curveTo(20.1f, 22f, 21f, 21.1f, 21f, 20f)
+        verticalLineTo(6f)
+        curveTo(21f, 4.9f, 20.1f, 4f, 19f, 4f)
+        close()
+        moveTo(19f, 20f)
+        horizontalLineTo(5f)
+        verticalLineTo(10f)
+        horizontalLineTo(19f)
+        verticalLineTo(20f)
+        close()
+        moveTo(9f, 14f)
+        horizontalLineTo(7f)
+        verticalLineTo(12f)
+        horizontalLineTo(9f)
+        close()
+        moveTo(13f, 14f)
+        horizontalLineTo(11f)
+        verticalLineTo(12f)
+        horizontalLineTo(13f)
+        close()
+        moveTo(17f, 14f)
+        horizontalLineTo(15f)
+        verticalLineTo(12f)
+        horizontalLineTo(17f)
+        close()
+        moveTo(9f, 18f)
+        horizontalLineTo(7f)
+        verticalLineTo(16f)
+        horizontalLineTo(9f)
+        close()
+        moveTo(13f, 18f)
+        horizontalLineTo(11f)
+        verticalLineTo(16f)
+        horizontalLineTo(13f)
+        close()
+    }.also { _calendarMonth = it }
+
+private var _cameraAlt: ImageVector? = null
+val Icons.Filled.CameraAlt: ImageVector
+    get() = _cameraAlt ?: icon24("CameraAlt") {
+        moveTo(9f, 2f)
+        lineTo(7.17f, 4f)
+        horizontalLineTo(4f)
+        curveTo(2.9f, 4f, 2f, 4.9f, 2f, 6f)
+        verticalLineTo(18f)
+        curveTo(2f, 19.1f, 2.9f, 20f, 4f, 20f)
+        horizontalLineTo(20f)
+        curveTo(21.1f, 20f, 22f, 19.1f, 22f, 18f)
+        verticalLineTo(6f)
+        curveTo(22f, 4.9f, 21.1f, 4f, 20f, 4f)
+        horizontalLineTo(16.83f)
+        lineTo(15f, 2f)
+        horizontalLineTo(9f)
+        close()
+        moveTo(12f, 17f)
+        curveTo(9.24f, 17f, 7f, 14.76f, 7f, 12f)
+        reflectiveCurveTo(9.24f, 7f, 12f, 7f)
+        reflectiveCurveTo(17f, 9.24f, 17f, 12f)
+        reflectiveCurveTo(14.76f, 17f, 12f, 17f)
+        close()
+        moveTo(12f, 9f)
+        curveTo(10.34f, 9f, 9f, 10.34f, 9f, 12f)
+        reflectiveCurveTo(10.34f, 15f, 12f, 15f)
+        reflectiveCurveTo(15f, 13.66f, 15f, 12f)
+        reflectiveCurveTo(13.66f, 9f, 12f, 9f)
+        close()
+    }.also { _cameraAlt = it }
+
+private var _cameraswitch: ImageVector? = null
+val Icons.Filled.Cameraswitch: ImageVector
+    get() = _cameraswitch ?: icon24("Cameraswitch") {
+        moveTo(16f, 7f)
+        horizontalLineTo(14.82f)
+        lineTo(13.82f, 6f)
+        horizontalLineTo(10.18f)
+        lineTo(9.18f, 7f)
+        horizontalLineTo(8f)
+        curveTo(6.9f, 7f, 6f, 7.9f, 6f, 9f)
+        verticalLineTo(15f)
+        curveTo(6f, 16.1f, 6.9f, 17f, 8f, 17f)
+        horizontalLineTo(16f)
+        curveTo(17.1f, 17f, 18f, 16.1f, 18f, 15f)
+        verticalLineTo(9f)
+        curveTo(18f, 7.9f, 17.1f, 7f, 16f, 7f)
+        close()
+        moveTo(12f, 15f)
+        curveTo(10.34f, 15f, 9f, 13.66f, 9f, 12f)
+        reflectiveCurveTo(10.34f, 9f, 12f, 9f)
+        reflectiveCurveTo(15f, 10.34f, 15f, 12f)
+        reflectiveCurveTo(13.66f, 15f, 12f, 15f)
+        close()
+        moveTo(8.57f, 0.52f)
+        lineTo(13.05f, 5f)
+        lineTo(14.46f, 3.59f)
+        lineTo(12.88f, 2f)
+        curveTo(17.95f, 2.44f, 22f, 6.72f, 22f, 12f)
+        horizontalLineTo(24f)
+        curveTo(24f, 5.16f, 18.27f, -0.34f, 11.35f, 0.02f)
+        close()
+        moveTo(11.12f, 22f)
+        lineTo(9.54f, 20.41f)
+        lineTo(10.95f, 19f)
+        lineTo(15.43f, 23.48f)
+        lineTo(12.65f, 23.98f)
+        curveTo(5.73f, 24.34f, 0f, 18.84f, 0f, 12f)
+        horizontalLineTo(2f)
+        curveTo(2f, 17.28f, 6.05f, 21.56f, 11.12f, 22f)
+        close()
+    }.also { _cameraswitch = it }
+
+private var _cloudDownload: ImageVector? = null
+val Icons.Filled.CloudDownload: ImageVector
+    get() = _cloudDownload ?: icon24("CloudDownload") {
+        moveTo(19.35f, 10.04f)
+        curveTo(18.67f, 6.59f, 15.64f, 4f, 12f, 4f)
+        curveTo(9.11f, 4f, 6.6f, 5.64f, 5.35f, 8.04f)
+        curveTo(2.34f, 8.36f, 0f, 10.91f, 0f, 14f)
+        curveTo(0f, 17.31f, 2.69f, 20f, 6f, 20f)
+        horizontalLineTo(19f)
+        curveTo(21.76f, 20f, 24f, 17.76f, 24f, 15f)
+        curveTo(24f, 12.36f, 21.95f, 10.22f, 19.35f, 10.04f)
+        close()
+        moveTo(17f, 13f)
+        lineTo(12f, 18f)
+        lineTo(7f, 13f)
+        horizontalLineTo(10f)
+        verticalLineTo(9f)
+        horizontalLineTo(14f)
+        verticalLineTo(13f)
+        horizontalLineTo(17f)
+        close()
+    }.also { _cloudDownload = it }
+
+private var _deleteSweep: ImageVector? = null
+val Icons.Filled.DeleteSweep: ImageVector
+    get() = _deleteSweep ?: icon24("DeleteSweep") {
+        moveTo(15f, 16f)
+        horizontalLineTo(19f)
+        verticalLineTo(18f)
+        horizontalLineTo(15f)
+        close()
+        moveTo(15f, 8f)
+        horizontalLineTo(22f)
+        verticalLineTo(10f)
+        horizontalLineTo(15f)
+        close()
+        moveTo(15f, 12f)
+        horizontalLineTo(21f)
+        verticalLineTo(14f)
+        horizontalLineTo(15f)
+        close()
+        moveTo(3f, 18f)
+        curveTo(3f, 19.1f, 3.9f, 20f, 5f, 20f)
+        horizontalLineTo(11f)
+        curveTo(12.1f, 20f, 13f, 19.1f, 13f, 18f)
+        verticalLineTo(8f)
+        horizontalLineTo(3f)
+        verticalLineTo(18f)
+        close()
+        moveTo(14f, 5f)
+        horizontalLineTo(11f)
+        lineTo(10f, 4f)
+        horizontalLineTo(6f)
+        lineTo(5f, 5f)
+        horizontalLineTo(2f)
+        verticalLineTo(7f)
+        horizontalLineTo(14f)
+        verticalLineTo(5f)
+        close()
+    }.also { _deleteSweep = it }
+
+private var _errorOutline: ImageVector? = null
+val Icons.Filled.ErrorOutline: ImageVector
+    get() = _errorOutline ?: icon24("ErrorOutline") {
+        moveTo(11f, 15f)
+        horizontalLineTo(13f)
+        verticalLineTo(17f)
+        horizontalLineTo(11f)
+        close()
+        moveTo(11f, 7f)
+        horizontalLineTo(13f)
+        verticalLineTo(13f)
+        horizontalLineTo(11f)
+        close()
+        moveTo(12f, 2f)
+        curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+        reflectiveCurveTo(6.48f, 22f, 12f, 22f)
+        reflectiveCurveTo(22f, 17.52f, 22f, 12f)
+        reflectiveCurveTo(17.52f, 2f, 12f, 2f)
+        close()
+        moveTo(12f, 20f)
+        curveTo(7.58f, 20f, 4f, 16.42f, 4f, 12f)
+        reflectiveCurveTo(7.58f, 4f, 12f, 4f)
+        reflectiveCurveTo(20f, 7.58f, 20f, 12f)
+        reflectiveCurveTo(16.42f, 20f, 12f, 20f)
+        close()
+    }.also { _errorOutline = it }
+
+private var _expandLess: ImageVector? = null
+val Icons.Filled.ExpandLess: ImageVector
+    get() = _expandLess ?: icon24("ExpandLess") {
+        moveTo(12f, 8f)
+        lineTo(6f, 14f)
+        lineTo(7.41f, 15.41f)
+        lineTo(12f, 10.83f)
+        lineTo(16.59f, 15.41f)
+        lineTo(18f, 14f)
+        close()
+    }.also { _expandLess = it }
+
+private var _expandMore: ImageVector? = null
+val Icons.Filled.ExpandMore: ImageVector
+    get() = _expandMore ?: icon24("ExpandMore") {
+        moveTo(16.59f, 8.59f)
+        lineTo(12f, 13.17f)
+        lineTo(7.41f, 8.59f)
+        lineTo(6f, 10f)
+        lineTo(12f, 16f)
+        lineTo(18f, 10f)
+        close()
+    }.also { _expandMore = it }
+
+private var _fitnessCenter: ImageVector? = null
+val Icons.Filled.FitnessCenter: ImageVector
+    get() = _fitnessCenter ?: icon24("FitnessCenter") {
+        moveTo(20.57f, 14.86f)
+        lineTo(22f, 13.43f)
+        lineTo(20.57f, 12f)
+        lineTo(17f, 15.57f)
+        lineTo(8.43f, 7f)
+        lineTo(12f, 3.43f)
+        lineTo(10.57f, 2f)
+        lineTo(9.14f, 3.43f)
+        lineTo(7.71f, 2f)
+        lineTo(5.57f, 4.14f)
+        lineTo(4.14f, 2.71f)
+        lineTo(2.71f, 4.14f)
+        lineTo(4.14f, 5.57f)
+        lineTo(2f, 7.71f)
+        lineTo(3.43f, 9.14f)
+        lineTo(2f, 10.57f)
+        lineTo(3.43f, 12f)
+        lineTo(7f, 8.43f)
+        lineTo(15.57f, 17f)
+        lineTo(12f, 20.57f)
+        lineTo(13.43f, 22f)
+        lineTo(14.86f, 20.57f)
+        lineTo(16.29f, 22f)
+        lineTo(18.43f, 19.86f)
+        lineTo(19.86f, 21.29f)
+        lineTo(21.29f, 19.86f)
+        lineTo(19.86f, 18.43f)
+        lineTo(22f, 16.29f)
+        close()
+    }.also { _fitnessCenter = it }
+
+private var _gridOn: ImageVector? = null
+val Icons.Filled.GridOn: ImageVector
+    get() = _gridOn ?: icon24("GridOn") {
+        moveTo(20f, 2f)
+        horizontalLineTo(4f)
+        curveTo(2.9f, 2f, 2f, 2.9f, 2f, 4f)
+        verticalLineTo(20f)
+        curveTo(2f, 21.1f, 2.9f, 22f, 4f, 22f)
+        horizontalLineTo(20f)
+        curveTo(21.1f, 22f, 22f, 21.1f, 22f, 20f)
+        verticalLineTo(4f)
+        curveTo(22f, 2.9f, 21.1f, 2f, 20f, 2f)
+        close()
+        moveTo(8f, 20f)
+        horizontalLineTo(4f)
+        verticalLineTo(16f)
+        horizontalLineTo(8f)
+        close()
+        moveTo(8f, 14f)
+        horizontalLineTo(4f)
+        verticalLineTo(10f)
+        horizontalLineTo(8f)
+        close()
+        moveTo(8f, 8f)
+        horizontalLineTo(4f)
+        verticalLineTo(4f)
+        horizontalLineTo(8f)
+        close()
+        moveTo(14f, 20f)
+        horizontalLineTo(10f)
+        verticalLineTo(16f)
+        horizontalLineTo(14f)
+        close()
+        moveTo(14f, 14f)
+        horizontalLineTo(10f)
+        verticalLineTo(10f)
+        horizontalLineTo(14f)
+        close()
+        moveTo(14f, 8f)
+        horizontalLineTo(10f)
+        verticalLineTo(4f)
+        horizontalLineTo(14f)
+        close()
+        moveTo(20f, 20f)
+        horizontalLineTo(16f)
+        verticalLineTo(16f)
+        horizontalLineTo(20f)
+        close()
+        moveTo(20f, 14f)
+        horizontalLineTo(16f)
+        verticalLineTo(10f)
+        horizontalLineTo(20f)
+        close()
+        moveTo(20f, 8f)
+        horizontalLineTo(16f)
+        verticalLineTo(4f)
+        horizontalLineTo(20f)
+        close()
+    }.also { _gridOn = it }
+
+private var _history: ImageVector? = null
+val Icons.Filled.History: ImageVector
+    get() = _history ?: icon24("History") {
+        moveTo(13f, 3f)
+        curveTo(8.03f, 3f, 4f, 7.03f, 4f, 12f)
+        horizontalLineTo(1f)
+        lineTo(4.89f, 15.89f)
+        lineTo(4.96f, 16.03f)
+        lineTo(9f, 12f)
+        horizontalLineTo(6f)
+        curveTo(6f, 8.13f, 9.13f, 5f, 13f, 5f)
+        reflectiveCurveTo(20f, 8.13f, 20f, 12f)
+        reflectiveCurveTo(16.87f, 19f, 13f, 19f)
+        curveTo(11.07f, 19f, 9.32f, 18.21f, 8.06f, 16.94f)
+        lineTo(6.64f, 18.36f)
+        curveTo(8.27f, 19.99f, 10.51f, 21f, 13f, 21f)
+        curveTo(17.97f, 21f, 22f, 16.97f, 22f, 12f)
+        reflectiveCurveTo(17.97f, 3f, 13f, 3f)
+        close()
+        moveTo(12f, 8f)
+        verticalLineTo(13f)
+        lineTo(16.28f, 15.54f)
+        lineTo(17f, 14.33f)
+        lineTo(13.5f, 12.25f)
+        verticalLineTo(8f)
+        horizontalLineTo(12f)
+        close()
+    }.also { _history = it }
+
+private var _localHospital: ImageVector? = null
+val Icons.Filled.LocalHospital: ImageVector
+    get() = _localHospital ?: icon24("LocalHospital") {
+        moveTo(19f, 3f)
+        horizontalLineTo(5f)
+        curveTo(3.9f, 3f, 3.01f, 3.9f, 3.01f, 5f)
+        lineTo(3f, 19f)
+        curveTo(3f, 20.1f, 3.9f, 21f, 5f, 21f)
+        horizontalLineTo(19f)
+        curveTo(20.1f, 21f, 21f, 20.1f, 21f, 19f)
+        verticalLineTo(5f)
+        curveTo(21f, 3.9f, 20.1f, 3f, 19f, 3f)
+        close()
+        moveTo(18f, 14f)
+        horizontalLineTo(14f)
+        verticalLineTo(18f)
+        horizontalLineTo(10f)
+        verticalLineTo(14f)
+        horizontalLineTo(6f)
+        verticalLineTo(10f)
+        horizontalLineTo(10f)
+        verticalLineTo(6f)
+        horizontalLineTo(14f)
+        verticalLineTo(10f)
+        horizontalLineTo(18f)
+        verticalLineTo(14f)
+        close()
+    }.also { _localHospital = it }
+
+private var _menuBook: ImageVector? = null
+val Icons.Filled.MenuBook: ImageVector
+    get() = _menuBook ?: icon24("MenuBook") {
+        moveTo(21f, 5f)
+        curveTo(19.89f, 4.65f, 18.67f, 4.5f, 17.5f, 4.5f)
+        curveTo(15.55f, 4.5f, 13.45f, 4.9f, 12f, 6f)
+        curveTo(10.55f, 4.9f, 8.45f, 4.5f, 6.5f, 4.5f)
+        curveTo(4.55f, 4.5f, 2.45f, 4.9f, 1f, 6f)
+        verticalLineTo(20.65f)
+        curveTo(1f, 20.9f, 1.25f, 21.15f, 1.5f, 21.15f)
+        curveTo(1.6f, 21.15f, 1.65f, 21.1f, 1.75f, 21.1f)
+        curveTo(3.1f, 20.45f, 5.05f, 20f, 6.5f, 20f)
+        curveTo(8.45f, 20f, 10.55f, 20.4f, 12f, 21.5f)
+        curveTo(13.35f, 20.65f, 15.8f, 20f, 17.5f, 20f)
+        curveTo(19.15f, 20f, 20.85f, 20.3f, 22.25f, 21.05f)
+        curveTo(22.35f, 21.1f, 22.4f, 21.1f, 22.5f, 21.1f)
+        curveTo(22.75f, 21.1f, 23f, 20.85f, 23f, 20.6f)
+        verticalLineTo(6f)
+        curveTo(22.4f, 5.55f, 21.75f, 5.25f, 21f, 5f)
+        close()
+        moveTo(21f, 18.5f)
+        curveTo(19.9f, 18.15f, 18.7f, 18f, 17.5f, 18f)
+        curveTo(15.8f, 18f, 13.35f, 18.65f, 12f, 19.5f)
+        verticalLineTo(8f)
+        curveTo(13.35f, 7.15f, 15.8f, 6.5f, 17.5f, 6.5f)
+        curveTo(18.7f, 6.5f, 19.9f, 6.65f, 21f, 7f)
+        verticalLineTo(18.5f)
+        close()
+    }.also { _menuBook = it }
+
+private var _notificationsActive: ImageVector? = null
+val Icons.Filled.NotificationsActive: ImageVector
+    get() = _notificationsActive ?: icon24("NotificationsActive") {
+        moveTo(7.58f, 4.08f)
+        lineTo(6.15f, 2.65f)
+        curveTo(3.75f, 4.48f, 2.17f, 7.3f, 2.03f, 10.5f)
+        horizontalLineTo(4.03f)
+        curveTo(4.18f, 7.85f, 5.54f, 5.53f, 7.58f, 4.08f)
+        close()
+        moveTo(19.97f, 10.5f)
+        horizontalLineTo(21.97f)
+        curveTo(21.82f, 7.3f, 20.24f, 4.48f, 17.85f, 2.65f)
+        lineTo(16.43f, 4.08f)
+        curveTo(18.45f, 5.53f, 19.82f, 7.85f, 19.97f, 10.5f)
+        close()
+        moveTo(18f, 11f)
+        curveTo(18f, 7.93f, 16.36f, 5.36f, 13.5f, 4.68f)
+        verticalLineTo(4f)
+        curveTo(13.5f, 3.17f, 12.83f, 2.5f, 12f, 2.5f)
+        reflectiveCurveTo(10.5f, 3.17f, 10.5f, 4f)
+        verticalLineTo(4.68f)
+        curveTo(7.63f, 5.36f, 6f, 7.92f, 6f, 11f)
+        verticalLineTo(16f)
+        lineTo(4f, 18f)
+        verticalLineTo(19f)
+        horizontalLineTo(20f)
+        verticalLineTo(18f)
+        lineTo(18f, 16f)
+        verticalLineTo(11f)
+        close()
+        moveTo(12f, 22f)
+        curveTo(13.1f, 22f, 14f, 21.1f, 14f, 20f)
+        horizontalLineTo(10f)
+        curveTo(10f, 21.1f, 10.89f, 22f, 12f, 22f)
+        close()
+    }.also { _notificationsActive = it }
+
+private var _notificationsNone: ImageVector? = null
+val Icons.Filled.NotificationsNone: ImageVector
+    get() = _notificationsNone ?: icon24("NotificationsNone") {
+        moveTo(12f, 22f)
+        curveTo(13.1f, 22f, 14f, 21.1f, 14f, 20f)
+        horizontalLineTo(10f)
+        curveTo(10f, 21.1f, 10.9f, 22f, 12f, 22f)
+        close()
+        moveTo(18f, 16f)
+        verticalLineTo(11f)
+        curveTo(18f, 7.93f, 16.37f, 5.36f, 13.5f, 4.68f)
+        verticalLineTo(4f)
+        curveTo(13.5f, 3.17f, 12.83f, 2.5f, 12f, 2.5f)
+        reflectiveCurveTo(10.5f, 3.17f, 10.5f, 4f)
+        verticalLineTo(4.68f)
+        curveTo(7.64f, 5.36f, 6f, 7.92f, 6f, 11f)
+        verticalLineTo(16f)
+        lineTo(4f, 18f)
+        verticalLineTo(19f)
+        horizontalLineTo(20f)
+        verticalLineTo(18f)
+        lineTo(18f, 16f)
+        close()
+        moveTo(16f, 17f)
+        horizontalLineTo(8f)
+        verticalLineTo(11f)
+        curveTo(8f, 8.52f, 9.51f, 6.5f, 12f, 6.5f)
+        reflectiveCurveTo(16f, 8.52f, 16f, 11f)
+        verticalLineTo(17f)
+        close()
+    }.also { _notificationsNone = it }
+
+private var _pause: ImageVector? = null
+val Icons.Filled.Pause: ImageVector
+    get() = _pause ?: icon24("Pause") {
+        moveTo(6f, 19f)
+        horizontalLineTo(10f)
+        verticalLineTo(5f)
+        horizontalLineTo(6f)
+        close()
+        moveTo(14f, 5f)
+        verticalLineTo(19f)
+        horizontalLineTo(18f)
+        verticalLineTo(5f)
+        close()
+    }.also { _pause = it }
+
+private var _photoLibrary: ImageVector? = null
+val Icons.Filled.PhotoLibrary: ImageVector
+    get() = _photoLibrary ?: icon24("PhotoLibrary") {
+        moveTo(22f, 16f)
+        verticalLineTo(4f)
+        curveTo(22f, 2.9f, 21.1f, 2f, 20f, 2f)
+        horizontalLineTo(8f)
+        curveTo(6.9f, 2f, 6f, 2.9f, 6f, 4f)
+        verticalLineTo(16f)
+        curveTo(6f, 17.1f, 6.9f, 18f, 8f, 18f)
+        horizontalLineTo(20f)
+        curveTo(21.1f, 18f, 22f, 17.1f, 22f, 16f)
+        close()
+        moveTo(11f, 12f)
+        lineTo(13.03f, 14.71f)
+        lineTo(16f, 11f)
+        lineTo(20f, 16f)
+        horizontalLineTo(8f)
+        lineTo(11f, 12f)
+        close()
+        moveTo(2f, 6f)
+        verticalLineTo(20f)
+        curveTo(2f, 21.1f, 2.9f, 22f, 4f, 22f)
+        horizontalLineTo(18f)
+        verticalLineTo(20f)
+        horizontalLineTo(4f)
+        verticalLineTo(6f)
+        horizontalLineTo(2f)
+        close()
+    }.also { _photoLibrary = it }
+
+private var _qrCodeScanner: ImageVector? = null
+val Icons.Filled.QrCodeScanner: ImageVector
+    get() = _qrCodeScanner ?: icon24("QrCodeScanner") {
+        moveTo(9.5f, 6.5f)
+        verticalLineTo(9.5f)
+        horizontalLineTo(6.5f)
+        verticalLineTo(6.5f)
+        horizontalLineTo(9.5f)
+        moveTo(11f, 5f)
+        horizontalLineTo(5f)
+        verticalLineTo(11f)
+        horizontalLineTo(11f)
+        verticalLineTo(5f)
+        close()
+        moveTo(9.5f, 14.5f)
+        verticalLineTo(17.5f)
+        horizontalLineTo(6.5f)
+        verticalLineTo(14.5f)
+        horizontalLineTo(9.5f)
+        moveTo(11f, 13f)
+        horizontalLineTo(5f)
+        verticalLineTo(19f)
+        horizontalLineTo(11f)
+        verticalLineTo(13f)
+        close()
+        moveTo(17.5f, 6.5f)
+        verticalLineTo(9.5f)
+        horizontalLineTo(14.5f)
+        verticalLineTo(6.5f)
+        horizontalLineTo(17.5f)
+        moveTo(19f, 5f)
+        horizontalLineTo(13f)
+        verticalLineTo(11f)
+        horizontalLineTo(19f)
+        verticalLineTo(5f)
+        close()
+        moveTo(13f, 13f)
+        horizontalLineTo(15f)
+        verticalLineTo(15f)
+        horizontalLineTo(13f)
+        close()
+        moveTo(15f, 15f)
+        horizontalLineTo(17f)
+        verticalLineTo(17f)
+        horizontalLineTo(15f)
+        close()
+        moveTo(17f, 17f)
+        horizontalLineTo(19f)
+        verticalLineTo(19f)
+        horizontalLineTo(17f)
+        close()
+        moveTo(17f, 13f)
+        horizontalLineTo(19f)
+        verticalLineTo(15f)
+        horizontalLineTo(17f)
+        close()
+        moveTo(13f, 17f)
+        horizontalLineTo(15f)
+        verticalLineTo(19f)
+        horizontalLineTo(13f)
+        close()
+        moveTo(2f, 2f)
+        horizontalLineTo(6f)
+        verticalLineTo(4f)
+        horizontalLineTo(4f)
+        verticalLineTo(6f)
+        horizontalLineTo(2f)
+        close()
+        moveTo(22f, 2f)
+        verticalLineTo(6f)
+        horizontalLineTo(20f)
+        verticalLineTo(4f)
+        horizontalLineTo(18f)
+        verticalLineTo(2f)
+        close()
+        moveTo(2f, 22f)
+        verticalLineTo(18f)
+        horizontalLineTo(4f)
+        verticalLineTo(20f)
+        horizontalLineTo(6f)
+        verticalLineTo(22f)
+        close()
+        moveTo(22f, 22f)
+        horizontalLineTo(18f)
+        verticalLineTo(20f)
+        horizontalLineTo(20f)
+        verticalLineTo(18f)
+        horizontalLineTo(22f)
+        close()
+    }.also { _qrCodeScanner = it }
+
+private var _radioButtonUnchecked: ImageVector? = null
+val Icons.Filled.RadioButtonUnchecked: ImageVector
+    get() = _radioButtonUnchecked ?: icon24("RadioButtonUnchecked") {
+        moveTo(12f, 2f)
+        curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+        reflectiveCurveTo(6.48f, 22f, 12f, 22f)
+        reflectiveCurveTo(22f, 17.52f, 22f, 12f)
+        reflectiveCurveTo(17.52f, 2f, 12f, 2f)
+        close()
+        moveTo(12f, 20f)
+        curveTo(7.58f, 20f, 4f, 16.42f, 4f, 12f)
+        reflectiveCurveTo(7.58f, 4f, 12f, 4f)
+        reflectiveCurveTo(20f, 7.58f, 20f, 12f)
+        reflectiveCurveTo(16.42f, 20f, 12f, 20f)
+        close()
+    }.also { _radioButtonUnchecked = it }
+
+private var _restartAlt: ImageVector? = null
+val Icons.Filled.RestartAlt: ImageVector
+    get() = _restartAlt ?: icon24("RestartAlt") {
+        moveTo(12f, 5f)
+        verticalLineTo(1f)
+        lineTo(7f, 6f)
+        lineTo(12f, 11f)
+        verticalLineTo(7f)
+        curveTo(15.31f, 7f, 18f, 9.69f, 18f, 13f)
+        reflectiveCurveTo(15.31f, 19f, 12f, 19f)
+        reflectiveCurveTo(6f, 16.31f, 6f, 13f)
+        horizontalLineTo(4f)
+        curveTo(4f, 17.42f, 7.58f, 21f, 12f, 21f)
+        reflectiveCurveTo(20f, 17.42f, 20f, 13f)
+        reflectiveCurveTo(16.42f, 5f, 12f, 5f)
+        close()
+    }.also { _restartAlt = it }
+
+private var _restaurant: ImageVector? = null
+val Icons.Filled.Restaurant: ImageVector
+    get() = _restaurant ?: icon24("Restaurant") {
+        moveTo(11f, 9f)
+        horizontalLineTo(9f)
+        verticalLineTo(2f)
+        horizontalLineTo(7f)
+        verticalLineTo(9f)
+        horizontalLineTo(5f)
+        verticalLineTo(2f)
+        horizontalLineTo(3f)
+        verticalLineTo(9f)
+        curveTo(3f, 11.12f, 4.66f, 12.84f, 6.75f, 12.97f)
+        verticalLineTo(22f)
+        horizontalLineTo(9.25f)
+        verticalLineTo(12.97f)
+        curveTo(11.34f, 12.84f, 13f, 11.12f, 13f, 9f)
+        verticalLineTo(2f)
+        horizontalLineTo(11f)
+        verticalLineTo(9f)
+        close()
+        moveTo(16f, 6f)
+        verticalLineTo(14f)
+        horizontalLineTo(18.5f)
+        verticalLineTo(22f)
+        horizontalLineTo(21f)
+        verticalLineTo(2f)
+        curveTo(18.24f, 2f, 16f, 4.24f, 16f, 6f)
+        close()
+    }.also { _restaurant = it }
+
+private var _restaurantMenu: ImageVector? = null
+val Icons.Filled.RestaurantMenu: ImageVector
+    get() = _restaurantMenu ?: icon24("RestaurantMenu") {
+        moveTo(8.1f, 13.34f)
+        lineTo(10.93f, 10.51f)
+        lineTo(3.91f, 3.5f)
+        curveTo(2.35f, 5.06f, 2.35f, 7.59f, 3.91f, 9.16f)
+        lineTo(8.1f, 13.34f)
+        close()
+        moveTo(14.88f, 11.53f)
+        curveTo(16.41f, 12.24f, 18.56f, 11.74f, 20.15f, 10.15f)
+        curveTo(22.06f, 8.24f, 22.43f, 5.5f, 20.96f, 4.03f)
+        curveTo(19.5f, 2.57f, 16.76f, 2.93f, 14.84f, 4.84f)
+        curveTo(13.25f, 6.43f, 12.75f, 8.58f, 13.46f, 10.11f)
+        lineTo(3.7f, 19.87f)
+        lineTo(5.11f, 21.28f)
+        lineTo(12f, 14.41f)
+        lineTo(18.88f, 21.29f)
+        lineTo(20.29f, 19.88f)
+        lineTo(13.41f, 13f)
+        lineTo(14.88f, 11.53f)
+        close()
+    }.also { _restaurantMenu = it }
+
+private var _selfImprovement: ImageVector? = null
+val Icons.Filled.SelfImprovement: ImageVector
+    get() = _selfImprovement ?: icon24("SelfImprovement") {
+        moveTo(12f, 4f)
+        curveTo(10.9f, 4f, 10f, 4.9f, 10f, 6f)
+        reflectiveCurveTo(10.9f, 8f, 12f, 8f)
+        reflectiveCurveTo(14f, 7.1f, 14f, 6f)
+        reflectiveCurveTo(13.1f, 4f, 12f, 4f)
+        close()
+        moveTo(21f, 16f)
+        verticalLineTo(14f)
+        curveTo(18.76f, 14f, 16.77f, 13.04f, 15.4f, 11.5f)
+        lineTo(14.06f, 10f)
+        curveTo(13.52f, 9.39f, 12.76f, 9f, 11.95f, 9f)
+        curveTo(11.14f, 9f, 10.38f, 9.39f, 9.84f, 10f)
+        lineTo(8.5f, 11.5f)
+        curveTo(7.13f, 13.04f, 5.14f, 14f, 3f, 14f)
+        verticalLineTo(16f)
+        curveTo(5.77f, 16f, 8.27f, 14.82f, 10f, 12.92f)
+        verticalLineTo(15f)
+        lineTo(6.12f, 16.55f)
+        curveTo(5.44f, 16.82f, 5f, 17.48f, 5f, 18.21f)
+        curveTo(5f, 19.2f, 5.8f, 20f, 6.79f, 20f)
+        horizontalLineTo(17.21f)
+        curveTo(18.2f, 20f, 19f, 19.2f, 19f, 18.21f)
+        curveTo(19f, 17.48f, 18.56f, 16.82f, 17.88f, 16.55f)
+        lineTo(14f, 15f)
+        verticalLineTo(12.92f)
+        curveTo(15.73f, 14.82f, 18.23f, 16f, 21f, 16f)
+        close()
+    }.also { _selfImprovement = it }
+
+private var _shield: ImageVector? = null
+val Icons.Filled.Shield: ImageVector
+    get() = _shield ?: icon24("Shield") {
+        moveTo(12f, 1f)
+        lineTo(3f, 5f)
+        verticalLineTo(11f)
+        curveTo(3f, 16.55f, 6.84f, 21.74f, 12f, 23f)
+        curveTo(17.16f, 21.74f, 21f, 16.55f, 21f, 11f)
+        verticalLineTo(5f)
+        lineTo(12f, 1f)
+        close()
+    }.also { _shield = it }
+
+private var _skipNext: ImageVector? = null
+val Icons.Filled.SkipNext: ImageVector
+    get() = _skipNext ?: icon24("SkipNext") {
+        moveTo(6f, 18f)
+        lineTo(14.5f, 12f)
+        lineTo(6f, 6f)
+        verticalLineTo(18f)
+        close()
+        moveTo(16f, 6f)
+        verticalLineTo(18f)
+        horizontalLineTo(18f)
+        verticalLineTo(6f)
+        close()
+    }.also { _skipNext = it }
+
+private var _spa: ImageVector? = null
+val Icons.Filled.Spa: ImageVector
+    get() = _spa ?: icon24("Spa") {
+        moveTo(15.49f, 9.63f)
+        curveTo(15.31f, 6.86f, 14.05f, 4.21f, 12f, 2.34f)
+        curveTo(9.95f, 4.21f, 8.69f, 6.86f, 8.51f, 9.63f)
+        curveTo(9.81f, 10.37f, 10.98f, 11.32f, 12f, 12.44f)
+        curveTo(13.02f, 11.32f, 14.19f, 10.37f, 15.49f, 9.63f)
+        close()
+        moveTo(12f, 15.45f)
+        curveTo(9.85f, 12.17f, 6.18f, 10f, 2f, 10f)
+        curveTo(2f, 15.32f, 5.47f, 19.82f, 10.27f, 21.37f)
+        curveTo(10.83f, 21.55f, 11.41f, 21.66f, 12f, 21.66f)
+        curveTo(12.59f, 21.66f, 13.17f, 21.55f, 13.73f, 21.37f)
+        curveTo(18.53f, 19.82f, 22f, 15.32f, 22f, 10f)
+        curveTo(17.82f, 10f, 14.15f, 12.17f, 12f, 15.45f)
+        close()
+    }.also { _spa = it }
+
+private var _swapHoriz: ImageVector? = null
+val Icons.Filled.SwapHoriz: ImageVector
+    get() = _swapHoriz ?: icon24("SwapHoriz") {
+        moveTo(6.99f, 11f)
+        lineTo(3f, 15f)
+        lineTo(6.99f, 19f)
+        verticalLineTo(16f)
+        horizontalLineTo(14f)
+        verticalLineTo(14f)
+        horizontalLineTo(6.99f)
+        verticalLineTo(11f)
+        close()
+        moveTo(21f, 9f)
+        lineTo(17.01f, 5f)
+        verticalLineTo(8f)
+        horizontalLineTo(10f)
+        verticalLineTo(10f)
+        horizontalLineTo(17.01f)
+        verticalLineTo(13f)
+        lineTo(21f, 9f)
+        close()
+    }.also { _swapHoriz = it }
+
+private var _timer: ImageVector? = null
+val Icons.Filled.Timer: ImageVector
+    get() = _timer ?: icon24("Timer") {
+        moveTo(9f, 1f)
+        horizontalLineTo(15f)
+        verticalLineTo(3f)
+        horizontalLineTo(9f)
+        close()
+        moveTo(11f, 14f)
+        horizontalLineTo(13f)
+        verticalLineTo(8f)
+        horizontalLineTo(11f)
+        close()
+        moveTo(19.03f, 7.39f)
+        lineTo(20.45f, 5.97f)
+        curveTo(20.02f, 5.46f, 19.55f, 4.98f, 19.04f, 4.56f)
+        lineTo(17.62f, 5.98f)
+        curveTo(16.07f, 4.74f, 14.12f, 4f, 12f, 4f)
+        curveTo(7.03f, 4f, 3f, 8.03f, 3f, 13f)
+        reflectiveCurveTo(7.02f, 22f, 12f, 22f)
+        reflectiveCurveTo(21f, 17.97f, 21f, 13f)
+        curveTo(21f, 10.88f, 20.26f, 8.93f, 19.03f, 7.39f)
+        close()
+        moveTo(12f, 20f)
+        curveTo(8.13f, 20f, 5f, 16.87f, 5f, 13f)
+        reflectiveCurveTo(8.13f, 6f, 12f, 6f)
+        reflectiveCurveTo(19f, 9.13f, 19f, 13f)
+        reflectiveCurveTo(15.87f, 20f, 12f, 20f)
+        close()
+    }.also { _timer = it }
+
+private var _today: ImageVector? = null
+val Icons.Filled.Today: ImageVector
+    get() = _today ?: icon24("Today") {
+        moveTo(19f, 3f)
+        horizontalLineTo(18f)
+        verticalLineTo(1f)
+        horizontalLineTo(16f)
+        verticalLineTo(3f)
+        horizontalLineTo(8f)
+        verticalLineTo(1f)
+        horizontalLineTo(6f)
+        verticalLineTo(3f)
+        horizontalLineTo(5f)
+        curveTo(3.89f, 3f, 3f, 3.9f, 3f, 5f)
+        verticalLineTo(19f)
+        curveTo(3f, 20.1f, 3.89f, 21f, 5f, 21f)
+        horizontalLineTo(19f)
+        curveTo(20.1f, 21f, 21f, 20.1f, 21f, 19f)
+        verticalLineTo(5f)
+        curveTo(21f, 3.9f, 20.1f, 3f, 19f, 3f)
+        close()
+        moveTo(19f, 19f)
+        horizontalLineTo(5f)
+        verticalLineTo(8f)
+        horizontalLineTo(19f)
+        verticalLineTo(19f)
+        close()
+        moveTo(7f, 10f)
+        horizontalLineTo(12f)
+        verticalLineTo(15f)
+        horizontalLineTo(7f)
+        close()
+    }.also { _today = it }
+
+private var _trendingUp: ImageVector? = null
+val Icons.Filled.TrendingUp: ImageVector
+    get() = _trendingUp ?: icon24("TrendingUp") {
+        moveTo(16f, 6f)
+        lineTo(18.29f, 8.29f)
+        lineTo(13.41f, 13.17f)
+        lineTo(9.41f, 9.17f)
+        lineTo(2f, 16.59f)
+        lineTo(3.41f, 18f)
+        lineTo(9.41f, 12f)
+        lineTo(13.41f, 16f)
+        lineTo(19.71f, 9.71f)
+        lineTo(22f, 12f)
+        verticalLineTo(6f)
+        close()
+    }.also { _trendingUp = it }
+
+private var _warningAmber: ImageVector? = null
+val Icons.Filled.WarningAmber: ImageVector
+    get() = _warningAmber ?: icon24("WarningAmber") {
+        moveTo(12f, 5.99f)
+        lineTo(19.53f, 19f)
+        horizontalLineTo(4.47f)
+        lineTo(12f, 5.99f)
+        moveTo(12f, 2f)
+        lineTo(1f, 21f)
+        horizontalLineTo(23f)
+        lineTo(12f, 2f)
+        close()
+        moveTo(13f, 16f)
+        horizontalLineTo(11f)
+        verticalLineTo(18f)
+        horizontalLineTo(13f)
+        close()
+        moveTo(13f, 10f)
+        horizontalLineTo(11f)
+        verticalLineTo(14f)
+        horizontalLineTo(13f)
+        close()
+    }.also { _warningAmber = it }
+
+private var _waterDrop: ImageVector? = null
+val Icons.Filled.WaterDrop: ImageVector
+    get() = _waterDrop ?: icon24("WaterDrop") {
+        moveTo(12f, 2f)
+        curveTo(12f, 2f, 5f, 9.31f, 5f, 14f)
+        curveTo(5f, 17.87f, 8.13f, 21f, 12f, 21f)
+        reflectiveCurveTo(19f, 17.87f, 19f, 14f)
+        curveTo(19f, 9.31f, 12f, 2f, 12f, 2f)
+        close()
+    }.also { _waterDrop = it }
+
+private var _schedule: ImageVector? = null
+val Icons.Filled.Schedule: ImageVector
+    get() = _schedule ?: icon24("Schedule") {
+        moveTo(11.99f, 2f)
+        curveTo(6.47f, 2f, 2f, 6.48f, 2f, 12f)
+        reflectiveCurveTo(6.47f, 22f, 11.99f, 22f)
+        curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
+        reflectiveCurveTo(17.52f, 2f, 11.99f, 2f)
+        close()
+        moveTo(12f, 20f)
+        curveTo(7.58f, 20f, 4f, 16.42f, 4f, 12f)
+        reflectiveCurveTo(7.58f, 4f, 12f, 4f)
+        reflectiveCurveTo(20f, 7.58f, 20f, 12f)
+        reflectiveCurveTo(16.42f, 20f, 12f, 20f)
+        close()
+        moveTo(12.5f, 7f)
+        horizontalLineTo(11f)
+        verticalLineTo(13f)
+        lineTo(16.25f, 16.15f)
+        lineTo(17f, 14.92f)
+        lineTo(12.5f, 12.25f)
+        close()
+    }.also { _schedule = it }

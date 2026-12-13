@@ -3,6 +3,7 @@ package com.example.domain
 import androidx.annotation.Keep
 import com.example.core.MiniJsonArray
 import com.example.core.MiniJsonObject
+import com.example.data.FoodCompositionCatalog
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.FieldValue
@@ -22,6 +23,18 @@ enum class DietPlanPreset(
     val label: String,
     val description: String
 ) {
+    BUDGET_INDIAN(
+        "Budget Indian Diet",
+        "Economical Andhra & Indian staples (soya chunks, eggs, dal, Sona Masoori rice, poha & peanuts) targeting ~1,950 kcal & 140g protein"
+    ),
+    HIGH_PROTEIN_NON_VEG(
+        "High-Protein Non-Vegetarian Diet",
+        "Chicken breast, boiled eggs, egg whites, Andhra fish curry, dal, rice & rotis targeting ~1,950 kcal & 140g protein"
+    ),
+    VEGETARIAN_HIGH_PROTEIN(
+        "Vegetarian High-Protein Diet",
+        "Soya chunks, paneer, firm tofu, curd, toned milk, dal, chickpeas & peanuts targeting ~1,950 kcal & 140g protein"
+    ),
     LEAN_BODY("Lean Body Transformation", "Balanced macro density for lean recomposition & fat loss"),
     HAIR_HEALTH("Hair-Health Focused", "Rich in iron, zinc, folate, biotin, vitamin C, and omega-3s"),
     HIGH_PROTEIN("High-Protein Protocol", "Elevated complete protein across all 4 meal slots"),
@@ -30,16 +43,22 @@ enum class DietPlanPreset(
     NON_VEGETARIAN("Non-Vegetarian Plan", "Includes lean poultry, fish, and eggs alongside whole grains");
 
     companion object {
+        val primaryThreeIndianOptions: List<DietPlanPreset> = listOf(
+            BUDGET_INDIAN,
+            HIGH_PROTEIN_NON_VEG,
+            VEGETARIAN_HIGH_PROTEIN
+        )
+
         fun fromRaw(raw: String): DietPlanPreset =
-            entries.firstOrNull { it.name == raw } ?: LEAN_BODY
+            entries.firstOrNull { it.name == raw } ?: BUDGET_INDIAN
     }
 }
 
 /**
  * Single ingredient item in a planned meal.
- * The AI selects [foodId] from the verified catalog and specifies [portionGrams],
- * while ALL nutrient values ([scaledNutrients]) are deterministically computed by
- * [NutrientEngine] from the verified food composition database — never invented by the AI!
+ * The AI or deterministic synthesizer selects [foodId] from the verified catalog and specifies
+ * [portionGrams], while ALL nutrient values ([scaledNutrients]) and cost calculations are
+ * deterministically computed from the verified food composition database — never invented by the AI!
  */
 data class PlannedMealIngredient(
     val foodId: String,
@@ -48,8 +67,30 @@ data class PlannedMealIngredient(
     val portionGrams: Double,
     val householdNote: String,
     val scaledNutrients: Map<String, Double>,
-    val dataConfidenceNote: String
-)
+    val dataConfidenceNote: String,
+    val preparationState: String = FoodCompositionCatalog.findById(foodId)?.preparationState ?: "Cooked",
+    val weightBasisNote: String = FoodCompositionCatalog.findById(foodId)?.weightBasisNote ?: "Cooked edible weight",
+    val defaultPricePerKgInr: Double = FoodCompositionCatalog.findById(foodId)?.defaultPricePerKgInr ?: 120.0,
+    val priceUnitLabel: String = FoodCompositionCatalog.findById(foodId)?.priceUnitLabel ?: "kg"
+) {
+    val calories: Int
+        get() = (scaledNutrients[NutrientKey.CALORIES.key] ?: 0.0).toInt()
+    val proteinG: Double
+        get() = scaledNutrients[NutrientKey.PROTEIN.key] ?: 0.0
+    val carbsG: Double
+        get() = scaledNutrients[NutrientKey.CARBS.key] ?: 0.0
+    val fatG: Double
+        get() = scaledNutrients[NutrientKey.TOTAL_FAT.key] ?: 0.0
+
+    fun pricePerKgInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        (customOverrides[foodId] ?: defaultPricePerKgInr).coerceAtLeast(1.0)
+
+    fun pricePer100gInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2(pricePerKgInr(customOverrides) / 10.0)
+
+    fun estimatedCostInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2((portionGrams.coerceAtLeast(0.0) / 1000.0) * pricePerKgInr(customOverrides))
+}
 
 data class PlannedMealSlot(
     val slot: MealSlot,
@@ -79,6 +120,9 @@ data class PlannedMealSlot(
         get() = totalNutrients[NutrientKey.TOTAL_FAT.key] ?: 0.0
     val totalFiberG: Double
         get() = totalNutrients[NutrientKey.DIETARY_FIBER.key] ?: 0.0
+
+    fun estimatedMealCostInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2(ingredients.sumOf { it.estimatedCostInr(customOverrides) })
 }
 
 data class PlannedDayPlan(
@@ -101,6 +145,15 @@ data class PlannedDayPlan(
         get() = (dayTotalNutrients[NutrientKey.CALORIES.key] ?: 0.0).toInt()
     val dayProteinG: Double
         get() = dayTotalNutrients[NutrientKey.PROTEIN.key] ?: 0.0
+    val dayCarbsG: Double
+        get() = dayTotalNutrients[NutrientKey.CARBS.key] ?: 0.0
+    val dayFatG: Double
+        get() = dayTotalNutrients[NutrientKey.TOTAL_FAT.key] ?: 0.0
+    val dayFiberG: Double
+        get() = dayTotalNutrients[NutrientKey.DIETARY_FIBER.key] ?: 0.0
+
+    fun dayEstimatedCostInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2(meals.sumOf { it.estimatedMealCostInr(customOverrides) })
 }
 
 data class ComputedDietPlan(
@@ -111,8 +164,17 @@ data class ComputedDietPlan(
     val safetyNotice: String,
     val days: List<PlannedDayPlan>
 ) {
+    fun averageDailyCostInr(customOverrides: Map<String, Double> = emptyMap()): Double {
+        if (days.isEmpty()) return 0.0
+        return NutrientEngine.round2(days.sumOf { it.dayEstimatedCostInr(customOverrides) } / days.size.toDouble())
+    }
+
+    fun sevenDayEstimatedCostInr(customOverrides: Map<String, Double> = emptyMap()): Double =
+        NutrientEngine.round2(averageDailyCostInr(customOverrides) * 7.0)
+
     fun toPlanJsonString(): String {
         val root = MiniJsonObject()
+        root.put("aiCoachSummary", aiCoachSummary)
         val daysArr = MiniJsonArray()
         for (day in days) {
             val dayObj = MiniJsonObject()
@@ -150,8 +212,8 @@ data class MealPlanDocument(
     @DocumentId val id: String = "",
     val userId: String = "",
     val planMode: String = MealPlanMode.DAILY.name,
-    val focusPreset: String = DietPlanPreset.LEAN_BODY.name,
-    val safeDailyCalorieTarget: Int = 2000,
+    val focusPreset: String = DietPlanPreset.BUDGET_INDIAN.name,
+    val safeDailyCalorieTarget: Int = 1950,
     val aiCoachSummary: String = "",
     val safetyNotice: String = "",
     val planJson: String = "{}",

@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -57,7 +58,7 @@ data class WorkoutAndAssistantUiState(
     val userId: String = "",
     val todayDateKey: String = "",
     val currentWeekKey: String = "",
-    val selectedTabIndex: Int = 3, // Open on Phase 9 Analytics & Smart Planning tab by default
+    val selectedTabIndex: Int = 0, // Phase 1 clean Activity default tab
     val selectedAnalyticsTimeframe: AnalyticsTimeframe = AnalyticsTimeframe.DAILY,
     val workoutLogs: List<WorkoutSessionLog> = emptyList(),
     val bodyMetrics: List<BodyMetricLog> = emptyList(),
@@ -149,7 +150,7 @@ class WorkoutAndAssistantViewModel(
     )
 
     fun selectTab(index: Int) {
-        _uiState.update { it.copy(selectedTabIndex = index.coerceIn(0, 3), statusBanner = null, errorBanner = null) }
+        _uiState.update { it.copy(selectedTabIndex = index.coerceIn(0, 5), statusBanner = null, errorBanner = null) }
     }
 
     fun selectAnalyticsTimeframe(timeframe: AnalyticsTimeframe) {
@@ -327,10 +328,10 @@ class WorkoutAndAssistantViewModel(
         )
         viewModelScope.launch {
             val res = repository.logWorkoutSession(uid, entry)
-            res.onSuccess { xp ->
+            res.onSuccess {
                 _uiState.update {
                     it.copy(
-                        statusBanner = "Workout logged (${kcalBurned} kcal est. expenditure) • +$xp XP awarded!",
+                        statusBanner = "Workout logged (~$kcalBurned kcal est.)",
                         errorBanner = null
                     )
                 }
@@ -408,13 +409,25 @@ class WorkoutAndAssistantViewModel(
         allHairJournalEntries: List<HairJournalEntry> = emptyList(),
         activeDietPlan: ComputedDietPlan? = null,
         todayCheckin: DailyCheckin? = null,
-        isRetry: Boolean = false
+        isRetry: Boolean = false,
+        domainMode: String = "GENERAL",
+        attachedImages: List<Bitmap> = emptyList()
     ) {
         val uid = _uiState.value.userId
         val trimmed = question.trim()
         if (uid.isBlank() || trimmed.isBlank() || _uiState.value.isAssistantStreaming) return
 
+        val domainTag = when (domainMode.uppercase()) {
+            "NUTRITION" -> "DOMAIN_NUTRITION"
+            "HAIR" -> "DOMAIN_HAIR"
+            else -> "DOMAIN_GENERAL"
+        }
+
         val stateSnapshot = _uiState.value
+        val scopedHistory = stateSnapshot.assistantMessages.filter { msg ->
+            domainMode.equals("GENERAL", ignoreCase = true) ||
+                msg.safetyTags.contains(domainTag)
+        }
         val groundedContext = AiHealthAssistantService.buildGroundedContextSummary(
             fullProfile = fullProfile,
             todayAggregated = todayAggregated,
@@ -440,7 +453,7 @@ class WorkoutAndAssistantViewModel(
             }
 
             // Avoid duplicating the user message in Firestore if retrying the exact last user message
-            val lastMsg = stateSnapshot.assistantMessages.lastOrNull()
+            val lastMsg = scopedHistory.lastOrNull()
             val shouldSaveUserMessage = !isRetry ||
                 lastMsg == null ||
                 lastMsg.roleEnum() != AssistantMessageRole.USER ||
@@ -451,7 +464,7 @@ class WorkoutAndAssistantViewModel(
                     userId = uid,
                     role = AssistantMessageRole.USER.name,
                     content = trimmed,
-                    safetyTags = listOf("USER_QUERY")
+                    safetyTags = listOf("USER_QUERY", domainTag)
                 )
                 repository.saveAssistantMessage(uid, userMsg)
             }
@@ -459,10 +472,12 @@ class WorkoutAndAssistantViewModel(
             val responseResult = AiHealthAssistantService.streamAssistantResponse(
                 userQuestion = trimmed,
                 groundedContext = groundedContext,
-                recentHistory = stateSnapshot.assistantMessages,
+                recentHistory = scopedHistory,
                 onPartialUpdate = { partial ->
                     _uiState.update { it.copy(streamingPartialText = partial) }
-                }
+                },
+                domainMode = domainMode,
+                attachedImages = attachedImages
             )
 
             responseResult.onSuccess { (finalText, safetyTags) ->
@@ -470,7 +485,7 @@ class WorkoutAndAssistantViewModel(
                     userId = uid,
                     role = AssistantMessageRole.ASSISTANT.name,
                     content = finalText,
-                    safetyTags = safetyTags
+                    safetyTags = (safetyTags + domainTag).distinct()
                 )
                 repository.saveAssistantMessage(uid, assistantMsg)
                 _uiState.update {
@@ -493,16 +508,20 @@ class WorkoutAndAssistantViewModel(
         }
     }
 
-    fun clearChatHistory() {
+    fun clearChatHistory(domainTag: String? = null) {
         val uid = _uiState.value.userId
-        val msgs = _uiState.value.assistantMessages
+        val msgs = if (domainTag.isNullOrBlank()) {
+            _uiState.value.assistantMessages
+        } else {
+            _uiState.value.assistantMessages.filter { it.safetyTags.contains(domainTag) }
+        }
         if (uid.isBlank() || msgs.isEmpty()) return
         viewModelScope.launch {
             repository.clearAssistantHistory(uid, msgs)
             _uiState.update {
                 it.copy(
                     lastFailedQuestion = null,
-                    statusBanner = "Assistant conversation history cleared."
+                    statusBanner = "Conversation history cleared."
                 )
             }
         }

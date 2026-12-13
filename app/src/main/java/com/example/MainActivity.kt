@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -18,24 +19,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Spa
+import com.example.ui.icons.FitnessCenter
+import com.example.ui.icons.QrCodeScanner
+import com.example.ui.icons.Restaurant
+import com.example.ui.icons.Spa
+import com.example.ui.icons.outlined.FitnessCenter
+import com.example.ui.icons.outlined.NotificationsNone
+import com.example.ui.icons.outlined.QrCodeScanner
+import com.example.ui.icons.outlined.Restaurant
+import com.example.ui.icons.outlined.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -105,9 +103,11 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CalibrationProfileScreen
 import com.example.ui.screens.FoodScannerScreen
 import com.example.ui.screens.HairRecoveryHubScreen
+import com.example.ui.screens.NutritionSectionTab
 import com.example.ui.screens.OnboardingWizardScreen
 import com.example.ui.screens.PlayerDashboardScreen
 import com.example.ui.screens.QuestsLogScreen
+import com.example.ui.screens.RemindersSettingsDialog
 import com.example.ui.theme.NutriLevelTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -175,7 +175,7 @@ private val MOBILE_NAV_ITEMS = listOf(
     )
 )
 
-// Desktop / Tablet: 8-item compact left sidebar
+// Desktop / Tablet: 6-item clean left sidebar
 private val DESKTOP_SIDEBAR_ITEMS = listOf(
     MainNavItem(
         route = ROUTE_DASHBOARD,
@@ -200,7 +200,7 @@ private val DESKTOP_SIDEBAR_ITEMS = listOf(
     ),
     MainNavItem(
         route = ROUTE_QUESTS_LOG,
-        label = "Workouts",
+        label = "Activity",
         selectedIcon = Icons.Filled.FitnessCenter,
         unselectedIcon = Icons.Outlined.FitnessCenter,
         testTag = "nav_quests_log",
@@ -214,22 +214,6 @@ private val DESKTOP_SIDEBAR_ITEMS = listOf(
         testTag = "nav_hair_recovery"
     ),
     MainNavItem(
-        route = ROUTE_QUESTS_LOG,
-        label = "Progress",
-        selectedIcon = Icons.Filled.Analytics,
-        unselectedIcon = Icons.Outlined.Analytics,
-        testTag = "nav_progress",
-        questsSubTab = 3
-    ),
-    MainNavItem(
-        route = ROUTE_QUESTS_LOG,
-        label = "AI Assistant",
-        selectedIcon = Icons.Filled.AutoAwesome,
-        unselectedIcon = Icons.Outlined.AutoAwesome,
-        testTag = "nav_ai_assistant",
-        questsSubTab = 2
-    ),
-    MainNavItem(
         route = ROUTE_PROFILE,
         label = "Settings",
         selectedIcon = Icons.Filled.Settings,
@@ -239,23 +223,42 @@ private val DESKTOP_SIDEBAR_ITEMS = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private var pendingDeepLinkRoute by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Configure App Check with launch intent before any UI or Firebase operations
         configureAppCheck(this, intent)
+        com.example.core.HealthReminderNotificationHelper.ensureChannelRegistered(this)
+        pendingDeepLinkRoute = intent?.getStringExtra(com.example.core.DailyReminderScheduler.EXTRA_NAV_ROUTE)
 
         enableEdgeToEdge()
         setContent {
             NutriLevelTheme {
-                NutriLevelApp()
+                NutriLevelApp(
+                    pendingDeepLinkRoute = pendingDeepLinkRoute,
+                    onConsumeDeepLinkRoute = { pendingDeepLinkRoute = null }
+                )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = intent.getStringExtra(com.example.core.DailyReminderScheduler.EXTRA_NAV_ROUTE)
+        if (!route.isNullOrBlank()) {
+            pendingDeepLinkRoute = route
         }
     }
 }
 
 @Composable
-fun NutriLevelApp() {
+fun NutriLevelApp(
+    pendingDeepLinkRoute: String? = null,
+    onConsumeDeepLinkRoute: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val preferencesManager = remember(context) { PreferencesManager(context.applicationContext) }
@@ -287,6 +290,8 @@ fun NutriLevelApp() {
                 currentUserId = uid,
                 fallbackDisplayName = displayName,
                 preferencesManager = preferencesManager,
+                pendingDeepLinkRoute = pendingDeepLinkRoute,
+                onConsumeDeepLinkRoute = onConsumeDeepLinkRoute,
                 onSignOutRequested = {
                     val credentialManager = CredentialManager.create(context)
                     scope.launch {
@@ -312,6 +317,8 @@ fun AuthenticatedShell(
     currentUserId: String,
     fallbackDisplayName: String,
     preferencesManager: PreferencesManager,
+    pendingDeepLinkRoute: String? = null,
+    onConsumeDeepLinkRoute: () -> Unit = {},
     onSignOutRequested: () -> Unit
 ) {
     val viewModel: PlayerViewModel = viewModel(
@@ -346,6 +353,7 @@ fun AuthenticatedShell(
                     repository = NutritionRepository(db),
                     externalApiClient = ExternalFoodApiClient(),
                     aiPlannerService = AiDietPlannerService(),
+                    preferencesManager = preferencesManager,
                     currentUserId = currentUserId
                 )
             }
@@ -400,8 +408,40 @@ fun AuthenticatedShell(
     val searchQuery by nutritionViewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedCategory by nutritionViewModel.selectedCategory.collectAsStateWithLifecycle()
     val selectedSource by nutritionViewModel.selectedSource.collectAsStateWithLifecycle()
-    val aiPlannerState by nutritionViewModel.aiPlannerState.collectAsStateWithLifecycle()
     val scannerState by nutritionViewModel.scannerState.collectAsStateWithLifecycle()
+    val exerciseOverrides by preferencesManager.exerciseOverridesFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val exactReminderSchedule by preferencesManager.exactReminderScheduleFlow.collectAsStateWithLifecycle(
+        initialValue = com.example.core.ExactReminderSchedule()
+    )
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+
+    val activeHairTreatmentNames = remember(hairHubState) {
+        val readyHair = hairHubState as? com.example.ui.HairHubUiState.Ready
+        readyHair?.treatments.orEmpty().map { it.productName }.filter { it.isNotBlank() }
+    }
+
+    LaunchedEffect(workoutUiState.notificationPrefs, exactReminderSchedule, activeHairTreatmentNames) {
+        val treatmentsSummary = activeHairTreatmentNames.take(3).joinToString(", ")
+        val syncedSchedule = if (treatmentsSummary.isNotBlank()) {
+            exactReminderSchedule.copy(activeHairTreatmentsSummary = treatmentsSummary)
+        } else {
+            exactReminderSchedule
+        }
+        preferencesManager.syncReminderRuntimeCache(
+            masterEnabled = workoutUiState.notificationPrefs.masterRemindersEnabled,
+            mealEnabled = workoutUiState.notificationPrefs.mealRemindersEnabled,
+            workoutEnabled = workoutUiState.notificationPrefs.workoutRemindersEnabled,
+            treatmentEnabled = workoutUiState.notificationPrefs.treatmentRemindersEnabled,
+            hydrationEnabled = workoutUiState.notificationPrefs.hydrationRemindersEnabled,
+            activeTreatmentsSummary = syncedSchedule.activeHairTreatmentsSummary
+        )
+        com.example.core.DailyReminderScheduler.scheduleAll(
+            context = appContext,
+            prefs = workoutUiState.notificationPrefs,
+            schedule = syncedSchedule
+        )
+    }
 
     val combinedBanner = workoutUiState.statusBanner ?: hairBanner ?: nutritionBanner ?: statusBanner
 
@@ -421,6 +461,8 @@ fun AuthenticatedShell(
     val isOnboardingRoute = currentDestination?.route == ROUTE_ONBOARDING
 
     var requestedOnboardingStep by remember { mutableIntStateOf(1) }
+    var requestedNutritionTab by remember { mutableStateOf(NutritionSectionTab.DIET_PLAN) }
+    var showRemindersDialog by remember { mutableStateOf(false) }
 
     fun navigateToTopLevel(route: String) {
         navController.navigate(route) {
@@ -436,6 +478,25 @@ fun AuthenticatedShell(
         requestedOnboardingStep = step.coerceIn(1, 7)
         navController.navigate(ROUTE_ONBOARDING) {
             launchSingleTop = true
+        }
+    }
+
+    LaunchedEffect(pendingDeepLinkRoute, uiState) {
+        val target = pendingDeepLinkRoute
+        if (!target.isNullOrBlank() && uiState is DashboardUiState.Ready) {
+            when (target) {
+                ROUTE_AI_NUTRITION -> {
+                    requestedNutritionTab = NutritionSectionTab.DIET_PLAN
+                    navigateToTopLevel(ROUTE_AI_NUTRITION)
+                }
+                ROUTE_QUESTS_LOG -> {
+                    workoutViewModel.selectTab(0)
+                    navigateToTopLevel(ROUTE_QUESTS_LOG)
+                }
+                ROUTE_HAIR_RECOVERY -> navigateToTopLevel(ROUTE_HAIR_RECOVERY)
+                ROUTE_DASHBOARD -> navigateToTopLevel(ROUTE_DASHBOARD)
+            }
+            onConsumeDeepLinkRoute()
         }
     }
 
@@ -462,7 +523,7 @@ fun AuthenticatedShell(
                                         currentDestination?.route == ROUTE_AI_NUTRITION -> "  •  Nutrition"
                                         currentDestination?.route == ROUTE_FOOD_SCANNER -> "  •  Food Scanner"
                                         currentDestination?.route == ROUTE_HAIR_RECOVERY -> "  •  Hair Health"
-                                        currentDestination?.route == ROUTE_QUESTS_LOG -> "  •  Activity & Insights"
+                                        currentDestination?.route == ROUTE_QUESTS_LOG -> "  •  Activity"
                                         currentDestination?.route == ROUTE_PROFILE -> "  •  Profile & Settings"
                                         else -> ""
                                     },
@@ -472,6 +533,18 @@ fun AuthenticatedShell(
                             }
                         },
                         actions = {
+                            if (!isOnboardingRoute) {
+                                IconButton(
+                                    onClick = { showRemindersDialog = true },
+                                    modifier = Modifier.testTag("top_bar_reminders_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.NotificationsNone,
+                                        contentDescription = "Daily Push Reminders",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                             if (!useRail && !isOnboardingRoute) {
                                 IconButton(
                                     onClick = { navigateToTopLevel(ROUTE_FOOD_SCANNER) },
@@ -512,6 +585,9 @@ fun AuthenticatedShell(
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = {
+                                        if (item.route == ROUTE_AI_NUTRITION) {
+                                            requestedNutritionTab = NutritionSectionTab.DIET_PLAN
+                                        }
                                         item.questsSubTab?.let { workoutViewModel.selectTab(it) }
                                         navigateToTopLevel(item.route)
                                     },
@@ -549,15 +625,13 @@ fun AuthenticatedShell(
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))
                         DESKTOP_SIDEBAR_ITEMS.forEach { item ->
-                            val isRouteMatch = currentDestination?.hierarchy?.any { it.route == item.route } == true
-                            val selected = if (item.route == ROUTE_QUESTS_LOG && item.questsSubTab != null) {
-                                isRouteMatch && workoutUiState.selectedTabIndex == item.questsSubTab
-                            } else {
-                                isRouteMatch
-                            }
+                            val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = {
+                                    if (item.route == ROUTE_AI_NUTRITION) {
+                                        requestedNutritionTab = NutritionSectionTab.DIET_PLAN
+                                    }
                                     item.questsSubTab?.let { workoutViewModel.selectTab(it) }
                                     navigateToTopLevel(item.route)
                                 },
@@ -667,10 +741,13 @@ fun AuthenticatedShell(
                                         todayCheckin = state.todayCheckin,
                                         reducedMotion = state.reducedMotion,
                                         onOpenOnboarding = { step -> openOnboardingAt(step) },
-                                        onOpenAiNutrition = { navigateToTopLevel(ROUTE_AI_NUTRITION) },
+                                        onOpenAiNutrition = {
+                                            requestedNutritionTab = NutritionSectionTab.FOOD_LOG
+                                            navigateToTopLevel(ROUTE_AI_NUTRITION)
+                                        },
                                         onOpenHairRecovery = { navigateToTopLevel(ROUTE_HAIR_RECOVERY) },
                                         onOpenWorkoutsAndAssistant = {
-                                            workoutViewModel.selectTab(0)
+                                            workoutViewModel.selectTab(3)
                                             navigateToTopLevel(ROUTE_QUESTS_LOG)
                                         },
                                         onLogWater = { deltaMl ->
@@ -688,27 +765,33 @@ fun AuthenticatedShell(
                                         todayWorkouts = todayWorkouts,
                                         onOpenFoodScanner = { navigateToTopLevel(ROUTE_FOOD_SCANNER) },
                                         onOpenProgress = {
-                                            workoutViewModel.selectTab(3)
-                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                            requestedNutritionTab = NutritionSectionTab.SUMMARY
+                                            navigateToTopLevel(ROUTE_AI_NUTRITION)
                                         },
-                                        onOpenNotifications = {
-                                            workoutViewModel.selectTab(3)
-                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
-                                        },
+                                        onOpenNotifications = { showRemindersDialog = true },
                                         onOpenProfile = { navigateToTopLevel(ROUTE_PROFILE) }
                                     )
                                 }
 
                                 composable(ROUTE_AI_NUTRITION) {
+                                    val readyHair = hairHubState as? com.example.ui.HairHubUiState.Ready
                                     AiNutritionHubScreen(
                                         fullProfile = state.fullProfile,
                                         hubState = nutritionHubState,
                                         searchQuery = searchQuery,
                                         selectedCategory = selectedCategory,
                                         selectedSource = selectedSource,
-                                        aiPlannerState = aiPlannerState,
                                         nutritionViewModel = nutritionViewModel,
-                                        onOpenFoodScanner = { navigateToTopLevel(ROUTE_FOOD_SCANNER) }
+                                        workoutUiState = workoutUiState,
+                                        workoutViewModel = workoutViewModel,
+                                        todayCheckin = state.todayCheckin,
+                                        hairJournalEntries = readyHair?.journalEntries.orEmpty(),
+                                        hairTreatments = readyHair?.treatments.orEmpty(),
+                                        initialTab = requestedNutritionTab,
+                                        onOpenFoodScanner = { navigateToTopLevel(ROUTE_FOOD_SCANNER) },
+                                        onUpdateNutritionTargets = { cal, prot, fat, carbs, fib, budget ->
+                                            viewModel.updateCustomNutritionTargets(cal, prot, fat, carbs, fib, budget)
+                                        }
                                     )
                                 }
 
@@ -720,6 +803,7 @@ fun AuthenticatedShell(
                                         searchQuery = searchQuery,
                                         nutritionViewModel = nutritionViewModel,
                                         onNavigateToNutritionDashboard = {
+                                            requestedNutritionTab = NutritionSectionTab.FOOD_LOG
                                             navigateToTopLevel(ROUTE_AI_NUTRITION)
                                         }
                                     )
@@ -731,27 +815,28 @@ fun AuthenticatedShell(
                                         hairHubState = hairHubState,
                                         nutritionHubState = nutritionHubState,
                                         hairViewModel = hairViewModel,
-                                        nutritionViewModel = nutritionViewModel
+                                        nutritionViewModel = nutritionViewModel,
+                                        workoutUiState = workoutUiState,
+                                        workoutViewModel = workoutViewModel,
+                                        todayCheckin = state.todayCheckin
                                     )
                                 }
 
                                 composable(ROUTE_QUESTS_LOG) {
-                                    val readyHair = hairHubState as? com.example.ui.HairHubUiState.Ready
-                                    val activePlan = (aiPlannerState as? com.example.ui.AiPlannerUiState.Ready)?.plan
                                     QuestsLogScreen(
                                         fullProfile = state.fullProfile,
-                                        levelInfo = state.levelInfo,
-                                        todayCheckin = state.todayCheckin,
-                                        xpEvents = state.xpEvents,
-                                        todayEntries = nutritionHubState.todayEntries,
-                                        todayAggregated = nutritionHubState.todayAggregated,
-                                        sevenDayLogsByDate = nutritionHubState.sevenDayLogsByDate,
-                                        hairJournalEntries = readyHair?.journalEntries.orEmpty(),
-                                        hairTreatments = readyHair?.treatments.orEmpty(),
                                         workoutUiState = workoutUiState,
                                         workoutViewModel = workoutViewModel,
-                                        activeDietPlan = activePlan,
-                                        reducedMotion = state.reducedMotion
+                                        exerciseOverrides = exerciseOverrides,
+                                        onSaveExerciseOverride = { exId, weight, reps ->
+                                            coroutineScope.launch {
+                                                preferencesManager.setExerciseTargetOverride(exId, weight, reps)
+                                            }
+                                            workoutViewModel.postNotificationFeedback(
+                                                "Updated target weight & reps",
+                                                isError = false
+                                            )
+                                        }
                                     )
                                 }
 
@@ -765,13 +850,9 @@ fun AuthenticatedShell(
                                         },
                                         onSignOut = onSignOutRequested,
                                         levelInfo = state.levelInfo,
-                                        onOpenNotifications = {
-                                            workoutViewModel.selectTab(3)
-                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
-                                        },
-                                        onOpenGroceryPlanner = {
-                                            workoutViewModel.selectTab(3)
-                                            navigateToTopLevel(ROUTE_QUESTS_LOG)
+                                        onOpenNotifications = { showRemindersDialog = true },
+                                        onUpdateNutritionTargets = { cal, prot, fat, carbs, fib, budget ->
+                                            viewModel.updateCustomNutritionTargets(cal, prot, fat, carbs, fib, budget)
                                         }
                                     )
                                 }
@@ -801,6 +882,27 @@ fun AuthenticatedShell(
                     }
                 }
             }
+        }
+
+        if (showRemindersDialog) {
+            RemindersSettingsDialog(
+                preferences = workoutUiState.notificationPrefs,
+                exactSchedule = exactReminderSchedule,
+                activeHairTreatments = activeHairTreatmentNames,
+                onDismiss = { showRemindersDialog = false },
+                onSave = { updated ->
+                    workoutViewModel.updateNotificationPreferences(updated)
+                    showRemindersDialog = false
+                },
+                onSaveExactSchedule = { schedule ->
+                    coroutineScope.launch {
+                        preferencesManager.saveExactReminderSchedule(schedule)
+                    }
+                },
+                onFeedbackMessage = { msg, isErr ->
+                    workoutViewModel.postNotificationFeedback(msg, isError = isErr)
+                }
+            )
         }
     }
 }

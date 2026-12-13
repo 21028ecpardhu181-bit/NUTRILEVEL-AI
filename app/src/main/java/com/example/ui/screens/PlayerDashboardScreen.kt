@@ -21,16 +21,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.WaterDrop
+import com.example.ui.icons.AddCircleOutline
+import com.example.ui.icons.FitnessCenter
+import com.example.ui.icons.NotificationsNone
+import com.example.ui.icons.QrCodeScanner
+import com.example.ui.icons.RadioButtonUnchecked
+import com.example.ui.icons.Restaurant
+import com.example.ui.icons.Spa
+import com.example.ui.icons.TrendingUp
+import com.example.ui.icons.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -145,8 +145,8 @@ fun PlayerDashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 1. TOP SECTION: Greeting, Date, Notification Icon, Small Profile Avatar
@@ -294,37 +294,37 @@ fun PlayerDashboardScreen(
                                 onClick = { onLogWater(250) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .minimumInteractiveComponentSize()
                                     .testTag("add_water_250_button"),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 border = BorderStroke(1.dp, CardBorder)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.WaterDrop,
                                     contentDescription = null,
                                     tint = Color(0xFF0EA5E9),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("+250 ml", style = MaterialTheme.typography.labelLarge, color = PrimaryText)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("+250 ml", style = MaterialTheme.typography.labelMedium, color = PrimaryText, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { onLogWater(500) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .minimumInteractiveComponentSize()
                                     .testTag("add_water_500_button"),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 border = BorderStroke(1.dp, CardBorder)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.WaterDrop,
                                     contentDescription = null,
                                     tint = Color(0xFF0EA5E9),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("+500 ml", style = MaterialTheme.typography.labelLarge, color = PrimaryText)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("+500 ml", style = MaterialTheme.typography.labelMedium, color = PrimaryText, maxLines = 1)
                             }
                         }
                     }
@@ -635,22 +635,20 @@ private fun QuickActionTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .testTag(testTag),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.testTag(testTag),
+        shape = RoundedCornerShape(10.dp),
         color = SubtleSurface.copy(alpha = 0.55f),
         border = BorderStroke(1.dp, CardBorder)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -658,7 +656,7 @@ private fun QuickActionTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -666,12 +664,14 @@ private fun QuickActionTile(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = PrimaryText,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SecondaryText
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SecondaryText,
+                    maxLines = 1
                 )
             }
         }

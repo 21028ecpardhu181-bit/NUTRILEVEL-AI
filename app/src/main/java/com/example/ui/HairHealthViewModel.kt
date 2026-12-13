@@ -134,14 +134,14 @@ class HairHealthViewModel(
                 userId = currentUserId,
                 entry = entry
             )
-            result.onSuccess { xp ->
-                _statusMessage.value = if (isNew && xp > 0) {
-                    "HAIR JOURNAL SAVED (${entry.dateKey}) • +$xp XP"
+            result.onSuccess {
+                _statusMessage.value = if (isNew) {
+                    "Hair journal entry saved (${entry.dateKey})"
                 } else {
-                    "HAIR JOURNAL ENTRY UPDATED (${entry.dateKey})"
+                    "Hair journal entry updated (${entry.dateKey})"
                 }
             }.onFailure { err ->
-                _statusMessage.value = "FAILED TO SAVE HAIR JOURNAL: ${err.localizedMessage}"
+                _statusMessage.value = "Failed to save hair journal: ${err.localizedMessage}"
             }
         }
     }
@@ -150,10 +150,10 @@ class HairHealthViewModel(
         viewModelScope.launch {
             repository.deleteHairJournalEntry(currentUserId, entryId)
                 .onSuccess {
-                    _statusMessage.value = "HAIR JOURNAL ENTRY REMOVED"
+                    _statusMessage.value = "Hair journal entry removed"
                 }
                 .onFailure { err ->
-                    _statusMessage.value = "DELETE FAILED: ${err.localizedMessage}"
+                    _statusMessage.value = "Delete failed: ${err.localizedMessage}"
                 }
         }
     }
@@ -164,13 +164,13 @@ class HairHealthViewModel(
             repository.saveHairTreatment(currentUserId, record)
                 .onSuccess {
                     _statusMessage.value = if (isNew) {
-                        "CLINICIAN TREATMENT ADDED: ${record.productName} (Reminder ${record.reminderTime})"
+                        "Treatment added: ${record.productName}"
                     } else {
-                        "TREATMENT UPDATED: ${record.productName}"
+                        "Treatment updated: ${record.productName}"
                     }
                 }
                 .onFailure { err ->
-                    _statusMessage.value = "FAILED TO SAVE TREATMENT: ${err.localizedMessage}"
+                    _statusMessage.value = "Failed to save treatment: ${err.localizedMessage}"
                 }
         }
     }
@@ -181,13 +181,13 @@ class HairHealthViewModel(
             repository.toggleTreatmentCompletionForDate(currentUserId, record, today)
                 .onSuccess { xp ->
                     _statusMessage.value = if (xp > 0) {
-                        "LOGGED ${record.productName} FOR $today • +$xp XP"
+                        "Marked ${record.productName} done for $today"
                     } else {
-                        "UNMARKED ${record.productName} FOR $today"
+                        "Unmarked ${record.productName} for $today"
                     }
                 }
                 .onFailure { err ->
-                    _statusMessage.value = "FAILED TO UPDATE ADHERENCE: ${err.localizedMessage}"
+                    _statusMessage.value = "Failed to update routine: ${err.localizedMessage}"
                 }
         }
     }
@@ -196,10 +196,10 @@ class HairHealthViewModel(
         viewModelScope.launch {
             repository.deleteHairTreatment(currentUserId, treatmentId)
                 .onSuccess {
-                    _statusMessage.value = "TREATMENT REMOVED FROM TRACKER"
+                    _statusMessage.value = "Treatment removed"
                 }
                 .onFailure { err ->
-                    _statusMessage.value = "DELETE FAILED: ${err.localizedMessage}"
+                    _statusMessage.value = "Delete failed: ${err.localizedMessage}"
                 }
         }
     }

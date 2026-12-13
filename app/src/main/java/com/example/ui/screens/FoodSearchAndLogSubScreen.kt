@@ -20,12 +20,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Search
+import com.example.ui.icons.CloudDownload
+import com.example.ui.icons.RestaurantMenu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -62,11 +62,20 @@ import com.example.domain.MealSlot
 import com.example.domain.NutrientEngine
 import com.example.domain.NutrientKey
 import com.example.ui.components.HudSystemWindow
-import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.EmeraldVitality
-import com.example.ui.theme.SubtleViolet
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryAccent
+import com.example.ui.theme.SecondaryBackground
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
 import kotlin.math.roundToInt
 
+/**
+ * Clean, distraction-free Food Search & Log screen used inside Daily Food Log.
+ * Connects to verified local ICMR-NIN/USDA catalog, live USDA/Open Food Facts search,
+ * and user's saved custom foods/recipes — stripped of budget clutter and gaming XP labels.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FoodSearchAndLogSubScreen(
@@ -84,7 +93,8 @@ fun FoodSearchAndLogSubScreen(
     customRecipes: List<CustomRecipeRecord>,
     onCreateHomemadeRecipe: (String, Boolean, String, Double, List<Pair<FoodCatalogItem, Double>>) -> Unit,
     onCreateCustomFood: (String, Boolean, String, Double, Map<String, Double>) -> Unit,
-    onDeleteCustomRecipe: (String) -> Unit
+    onDeleteCustomRecipe: (String) -> Unit,
+    onBackToLog: () -> Unit = {}
 ) {
     var selectedFoodForPortion by remember { mutableStateOf<FoodCatalogItem?>(null) }
     var showRecipeBuilder by remember { mutableStateOf(false) }
@@ -92,15 +102,38 @@ fun FoodSearchAndLogSubScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
             HudSystemWindow(
-                title = "Food Database Search & Portion Logger",
                 modifier = Modifier.widthIn(max = 760.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(
+                        onClick = onBackToLog,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                        modifier = Modifier.testTag("back_to_food_log_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Back to Food Log", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Text(
+                        text = "Search & Add Food",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryText
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -109,7 +142,7 @@ fun FoodSearchAndLogSubScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        label = { Text("Search Indian, International, Raw, Cooked, or Packaged Foods") },
+                        label = { Text("Search foods", maxLines = 1) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         trailingIcon = if (searchQuery.isNotEmpty()) {
                             {
@@ -126,21 +159,20 @@ fun FoodSearchAndLogSubScreen(
                     Button(
                         onClick = onSearchRemoteDatabases,
                         enabled = !isSearchingRemote,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("search_remote_api_button"),
-                        shape = RoundedCornerShape(10.dp)
+                        modifier = Modifier.testTag("search_remote_api_button"),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         if (isSearchingRemote) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(16.dp),
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Icon(Icons.Filled.CloudDownload, contentDescription = "Search USDA & Open Food Facts", modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("LIVE API")
+                            Icon(Icons.Filled.CloudDownload, contentDescription = "Search online databases", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Online", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                         }
                     }
                 }
@@ -149,41 +181,26 @@ fun FoodSearchAndLogSubScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = remoteSearchNote,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PrimaryAccent
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                Text("SOURCE FILTER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = selectedSource == null,
-                        onClick = { onSelectSource(null) },
-                        label = { Text("All Sources") }
-                    )
-                    FoodSourceType.entries.forEach { src ->
-                        FilterChip(
-                            selected = selectedSource == src,
-                            onClick = { onSelectSource(if (selectedSource == src) null else src) },
-                            label = { Text(src.label) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-                Text("FOOD CATEGORY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     FilterChip(
                         selected = selectedCategory == null,
                         onClick = { onSelectCategory(null) },
-                        label = { Text("All Categories") }
+                        label = { Text("All", style = MaterialTheme.typography.labelSmall) }
                     )
                     FoodCategory.entries.forEach { cat ->
                         FilterChip(
                             selected = selectedCategory == cat,
                             onClick = { onSelectCategory(if (selectedCategory == cat) null else cat) },
-                            label = { Text(cat.label) }
+                            label = { Text(cat.label, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
@@ -197,25 +214,27 @@ fun FoodSearchAndLogSubScreen(
                         onClick = { showRecipeBuilder = true },
                         modifier = Modifier
                             .weight(1f)
-                            .minimumInteractiveComponentSize()
                             .testTag("open_recipe_builder_button"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        border = BorderStroke(1.dp, CardBorder)
                     ) {
-                        Icon(Icons.Filled.RestaurantMenu, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("CREATE RECIPE", style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Filled.RestaurantMenu, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Create Recipe", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showCustomFoodBuilder = true },
                         modifier = Modifier
                             .weight(1f)
-                            .minimumInteractiveComponentSize()
                             .testTag("open_custom_food_button"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        border = BorderStroke(1.dp, CardBorder)
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("CUSTOM FOOD", style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Custom Food", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                 }
             }
@@ -224,8 +243,8 @@ fun FoodSearchAndLogSubScreen(
         if (customRecipes.isNotEmpty()) {
             item {
                 HudSystemWindow(
-                    title = "Saved Homemade Recipes & Custom Foods (${customRecipes.size})",
-                    accentColor = SubtleViolet,
+                    title = "Saved Recipes & Custom Foods (${customRecipes.size})",
+                    accentColor = SecondaryAccent,
                     modifier = Modifier.widthIn(max = 760.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,19 +256,20 @@ fun FoodSearchAndLogSubScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(recipe.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(recipe.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                     Text(
-                                        text = "${recipe.servingLabel} (${recipe.servingGrams.roundToInt()} g) • ${recipe.ingredientSummary.joinToString(", ")}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "${recipe.servingLabel} (${recipe.servingGrams.roundToInt()} g)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = SecondaryText
                                     )
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Button(
                                         onClick = { selectedFoodForPortion = catItem },
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
-                                        Text("LOG")
+                                        Text("Add", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                     }
                                     IconButton(onClick = { onDeleteCustomRecipe(recipe.id) }) {
                                         Icon(Icons.Filled.Delete, contentDescription = "Delete recipe", tint = MaterialTheme.colorScheme.error)
@@ -267,56 +287,50 @@ fun FoodSearchAndLogSubScreen(
             val prot100 = item.nutrientsPer100g[NutrientKey.PROTEIN.key] ?: 0.0
             val carb100 = item.nutrientsPer100g[NutrientKey.CARBS.key] ?: 0.0
             val fat100 = item.nutrientsPer100g[NutrientKey.TOTAL_FAT.key] ?: 0.0
-            val ironStr = item.nutrientsPer100g[NutrientKey.IRON.key]?.let { "${it} mg Fe" } ?: "Fe Unavailable"
 
             Surface(
                 modifier = Modifier
                     .widthIn(max = 760.dp)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                shape = RoundedCornerShape(12.dp),
+                color = SecondaryBackground,
+                border = BorderStroke(1.dp, CardBorder)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = item.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = PrimaryText
                         )
                         Text(
-                            text = "${item.subtitle} • Default: ${item.defaultMeasure.label}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Per 100g: $kcal100 kcal | P ${prot100}g | C ${carb100}g | F ${fat100}g | $ironStr",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "Documented nutrients: ${item.nutrientsPer100g.size}/35 (${item.dataConfidenceNote})",
+                            text = "${item.sourceType.label} • ${item.defaultMeasure.label}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = SubtleViolet
+                            color = PrimaryAccent
+                        )
+                        Text(
+                            text = "Per 100g: $kcal100 kcal • P ${prot100}g • C ${carb100}g • F ${fat100}g",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SecondaryText
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = { selectedFoodForPortion = item },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("select_food_${item.foodId}"),
-                        shape = RoundedCornerShape(8.dp)
+                        modifier = Modifier.testTag("select_food_${item.foodId}"),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("LOG")
+                        Text("Log", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                 }
             }
@@ -361,7 +375,7 @@ fun PortionSelectionDialog(
     food: FoodCatalogItem,
     initialSlot: MealSlot = MealSlot.BREAKFAST,
     initialGrams: Double = food.defaultMeasure.gramsPerUnit,
-    confirmButtonLabel: String = "ADD TO LOG (+15 XP)",
+    confirmButtonLabel: String = "Add to Log",
     onDismiss: () -> Unit,
     onConfirmLog: (MealSlot, Double, String, Double) -> Unit
 ) {
@@ -387,12 +401,16 @@ fun PortionSelectionDialog(
         title = {
             Column {
                 Text(food.name, style = MaterialTheme.typography.titleLarge)
-                Text(food.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = food.sourceType.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = PrimaryAccent
+                )
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("MEAL SLOT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text("Meal", style = MaterialTheme.typography.labelMedium, color = SecondaryText)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MealSlot.entries.forEach { slot ->
                         FilterChip(
@@ -410,12 +428,12 @@ fun PortionSelectionDialog(
                     FilterChip(
                         selected = !useDirectGrams,
                         onClick = { useDirectGrams = false },
-                        label = { Text("Household Measure") }
+                        label = { Text("Serving Measure") }
                     )
                     FilterChip(
                         selected = useDirectGrams,
                         onClick = { useDirectGrams = true },
-                        label = { Text("Enter Grams Directly") }
+                        label = { Text("Grams") }
                     )
                 }
 
@@ -432,7 +450,7 @@ fun PortionSelectionDialog(
                     OutlinedTextField(
                         value = quantityText,
                         onValueChange = { quantityText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
-                        label = { Text("Servings Quantity (e.g. 1, 1.5, 2)") },
+                        label = { Text("Quantity (e.g. 1, 1.5, 2)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -441,7 +459,7 @@ fun PortionSelectionDialog(
                     OutlinedTextField(
                         value = directGramsText,
                         onValueChange = { directGramsText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(6) },
-                        label = { Text("Portion Weight in Grams (g)") },
+                        label = { Text("Portion Weight (g)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier
@@ -451,33 +469,26 @@ fun PortionSelectionDialog(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                    shape = RoundedCornerShape(10.dp),
+                    color = SoftLavenderSurface.copy(alpha = 0.6f),
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "PROPORTIONAL CALCULATION (${computedGrams.roundToInt()} g)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                         val kcal = scaledPreview[NutrientKey.CALORIES.key]?.roundToInt() ?: 0
                         val p = scaledPreview[NutrientKey.PROTEIN.key] ?: 0.0
                         val c = scaledPreview[NutrientKey.CARBS.key] ?: 0.0
                         val f = scaledPreview[NutrientKey.TOTAL_FAT.key] ?: 0.0
                         val fib = scaledPreview[NutrientKey.DIETARY_FIBER.key]?.let { "${it}g" } ?: "Unavailable"
                         Text(
-                            text = "$kcal kcal • Protein ${p}g • Carbs ${c}g • Fat ${f}g • Fibre $fib",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        val fe = scaledPreview[NutrientKey.IRON.key]?.let { "${it} mg" } ?: "Unavailable"
-                        val zn = scaledPreview[NutrientKey.ZINC.key]?.let { "${it} mg" } ?: "Unavailable"
-                        val b7 = scaledPreview[NutrientKey.VITAMIN_B7.key]?.let { "${it} mcg" } ?: "Unavailable"
-                        Text(
-                            text = "Iron: $fe • Zinc: $zn • Biotin (B7): $b7",
+                            text = "Estimated nutrition (${computedGrams.roundToInt()} g)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldVitality
+                            color = PrimaryAccent
+                        )
+                        Text(
+                            text = "$kcal kcal • Protein ${p}g • Carbs ${c}g • Fat ${f}g • Fibre $fib",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrimaryText
                         )
                     }
                 }
@@ -497,7 +508,7 @@ fun PortionSelectionDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCEL")
+                Text("Cancel")
             }
         }
     )
@@ -529,7 +540,7 @@ private fun HomemadeRecipeBuilderDialog(
                 OutlinedTextField(
                     value = recipeName,
                     onValueChange = { recipeName = it.take(70) },
-                    label = { Text("Recipe Name (e.g. Dal Brown Rice Bowl) *") },
+                    label = { Text("Recipe Name *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -537,7 +548,7 @@ private fun HomemadeRecipeBuilderDialog(
                     OutlinedTextField(
                         value = servingLabel,
                         onValueChange = { servingLabel = it.take(40) },
-                        label = { Text("Serving Measure") },
+                        label = { Text("Serving Label") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -559,14 +570,14 @@ private fun HomemadeRecipeBuilderDialog(
                     Switch(checked = isVegetarian, onCheckedChange = { isVegetarian = it })
                 }
 
-                Text("RECIPE INGREDIENTS (${selectedIngredients.size})", style = MaterialTheme.typography.labelMedium, color = ElectricBlue)
+                Text("Ingredients (${selectedIngredients.size})", style = MaterialTheme.typography.labelMedium, color = PrimaryAccent)
                 selectedIngredients.forEachIndexed { idx, (item, grams) ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("• ${item.name} (${grams.roundToInt()} g)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text("• ${item.name} (${grams.roundToInt()} g)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         IconButton(onClick = { selectedIngredients.removeAt(idx) }, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Filled.Close, contentDescription = "Remove ingredient", modifier = Modifier.size(16.dp))
                         }
@@ -612,11 +623,11 @@ private fun HomemadeRecipeBuilderDialog(
                 },
                 enabled = recipeName.isNotBlank() && selectedIngredients.isNotEmpty()
             ) {
-                Text("SAVE RECIPE (+25 XP)")
+                Text("Save Recipe")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("CANCEL") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
@@ -627,30 +638,29 @@ private fun CustomFoodBuilderDialog(
     onSaveCustomFood: (String, Boolean, String, Double, Map<String, Double>) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
-    var servingLabel by remember { mutableStateOf("1 pack / serving") }
+    var servingLabel by remember { mutableStateOf("1 serving") }
     var servingGramsText by remember { mutableStateOf("100") }
     var isVeg by remember { mutableStateOf(true) }
-    var kcalText by remember { mutableStateOf("220") }
-    var proteinText by remember { mutableStateOf("12") }
-    var carbsText by remember { mutableStateOf("28") }
+    var kcalText by remember { mutableStateOf("200") }
+    var proteinText by remember { mutableStateOf("10") }
+    var carbsText by remember { mutableStateOf("25") }
     var fatText by remember { mutableStateOf("6") }
     var fiberText by remember { mutableStateOf("") }
-    var ironText by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Custom Food (Per 100g Label)", style = MaterialTheme.typography.titleLarge) },
+        title = { Text("Add Custom Food (Per 100g)", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Leave unknown micronutrients blank — NutriLevel AI will mark them as Unavailable rather than zero.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Leave unknown nutrients blank — they will be recorded as Unavailable instead of zero.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
                 )
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(70) },
-                    label = { Text("Custom Food Name *") },
+                    label = { Text("Food Name *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -697,27 +707,18 @@ private fun CustomFoodBuilderDialog(
                     OutlinedTextField(
                         value = fatText,
                         onValueChange = { fatText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
-                        label = { Text("Total Fat (g)") },
+                        label = { Text("Fat (g)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = fiberText,
-                        onValueChange = { fiberText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
-                        label = { Text("Fibre (g, opt)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = ironText,
-                        onValueChange = { ironText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
-                        label = { Text("Iron (mg, opt)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                OutlinedTextField(
+                    value = fiberText,
+                    onValueChange = { fiberText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
+                    label = { Text("Fibre (g, optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -737,17 +738,16 @@ private fun CustomFoodBuilderDialog(
                     carbsText.toDoubleOrNull()?.let { map[NutrientKey.CARBS.key] = it }
                     fatText.toDoubleOrNull()?.let { map[NutrientKey.TOTAL_FAT.key] = it }
                     fiberText.toDoubleOrNull()?.let { map[NutrientKey.DIETARY_FIBER.key] = it }
-                    ironText.toDoubleOrNull()?.let { map[NutrientKey.IRON.key] = it }
                     val srvG = servingGramsText.toDoubleOrNull()?.coerceIn(5.0, 2000.0) ?: 100.0
                     onSaveCustomFood(name, isVeg, servingLabel, srvG, map)
                 },
                 enabled = name.isNotBlank() && kcalText.toDoubleOrNull() != null
             ) {
-                Text("SAVE CUSTOM FOOD (+25 XP)")
+                Text("Save Custom Food")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("CANCEL") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

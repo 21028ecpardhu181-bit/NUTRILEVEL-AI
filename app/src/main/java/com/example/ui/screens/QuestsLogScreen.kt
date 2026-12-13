@@ -1,8 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,310 +19,244 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
+import com.example.ui.icons.AddCircleOutline
+import com.example.ui.icons.BarChart
+import com.example.ui.icons.CalendarMonth
+import com.example.ui.icons.ExpandLess
+import com.example.ui.icons.ExpandMore
+import com.example.ui.icons.FitnessCenter
+import com.example.ui.icons.History
+import com.example.ui.icons.MenuBook
+import com.example.ui.icons.SelfImprovement
+import com.example.ui.icons.Today
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.filled.Analytics
-import com.example.domain.AnalyticsAndPlanningEngine
-import com.example.domain.ComputedDietPlan
-import com.example.domain.DailyCheckin
-import com.example.domain.FoodLogEntry
+import com.example.core.ExerciseTargetOverride
 import com.example.domain.FullHealthProfile
-import com.example.domain.HairJournalEntry
-import com.example.domain.HairTreatmentRecord
-import com.example.domain.NutrientEngine
-import com.example.domain.NutrientKey
-import com.example.domain.PlayerLevelInfo
-import com.example.domain.QuestStatus
-import com.example.domain.RpgGamificationEngine
-import com.example.domain.WorkoutAndAchievementEngine
-import com.example.domain.XpEvent
+import com.example.domain.PersonalWorkoutRoutine
+import com.example.domain.WeeklyWorkoutDay
+import com.example.domain.WorkoutSessionLog
 import com.example.ui.WorkoutAndAssistantUiState
 import com.example.ui.WorkoutAndAssistantViewModel
 import com.example.ui.components.HudSystemWindow
-import com.example.ui.theme.AmberAlert
-import com.example.ui.theme.CrimsonDanger
-import com.example.ui.theme.EmeraldVitality
-import com.example.ui.theme.SubtleViolet
-import com.example.ui.theme.SystemCyan
-import java.text.SimpleDateFormat
+import com.example.ui.components.NutrientTargetChip
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.ErrorRose
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryAccent
+import com.example.ui.theme.SecondaryBackground
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
+import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.SuccessGreen
+import java.time.LocalDate
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
+private enum class ActivitySectionTab(val index: Int, val label: String, val icon: ImageVector) {
+    WEEKLY_PLAN(0, "Weekly Plan", Icons.Filled.CalendarMonth),
+    TODAYS_WORKOUT(1, "Today", Icons.Filled.Today),
+    INSTRUCTIONS(2, "Instructions", Icons.Filled.MenuBook),
+    TRACKER(3, "Tracker", Icons.Filled.AddCircleOutline),
+    HISTORY(4, "History", Icons.Filled.History),
+    SUMMARY(5, "Summary", Icons.Filled.BarChart)
+}
+
+/**
+ * Phase 2 — Personal Activity & Workout System containing the 6 core features:
+ * 1. Weekly Workout Plan (exact Monday–Sunday Push/Pull/Legs/Abs+Cardio/Calisthenics/Cardio/Recovery)
+ * 2. Today's Workout (auto-matches today's weekday routine + today's saved sessions)
+ * 3. Exercise Instructions (clean biomechanical form diagrams, steps, mistakes, editable weight & reps)
+ * 4. Interactive Workout Tracker (manual set checkboxes, weights, skip, rest timer, Firestore save)
+ * 5. Workout History (real saved Firestore workout_logs)
+ * 6. Weekly Activity Summary (7-day metrics derived strictly from saved workout_logs)
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuestsLogScreen(
     fullProfile: FullHealthProfile,
-    levelInfo: PlayerLevelInfo,
-    todayCheckin: DailyCheckin,
-    xpEvents: List<XpEvent>,
-    todayEntries: List<FoodLogEntry>,
-    todayAggregated: NutrientEngine.AggregatedNutrientDay,
-    sevenDayLogsByDate: Map<String, List<FoodLogEntry>>,
-    hairJournalEntries: List<HairJournalEntry>,
-    hairTreatments: List<HairTreatmentRecord>,
     workoutUiState: WorkoutAndAssistantUiState,
     workoutViewModel: WorkoutAndAssistantViewModel,
-    activeDietPlan: ComputedDietPlan? = null,
-    reducedMotion: Boolean = false,
+    exerciseOverrides: Map<String, ExerciseTargetOverride> = emptyMap(),
+    onSaveExerciseOverride: (String, String, String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
-    val workoutProgram = remember(fullProfile.lifestyle) {
-        WorkoutAndAchievementEngine.generatePersonalizedWorkoutProgram(fullProfile)
+    val activeTab = ActivitySectionTab.entries.firstOrNull {
+        it.index == workoutUiState.selectedTabIndex
+    } ?: ActivitySectionTab.WEEKLY_PLAN
+
+    val todayDayOfWeek = remember {
+        try {
+            LocalDate.now().dayOfWeek.value.coerceIn(1, 7)
+        } catch (_: Exception) {
+            1
+        }
     }
+    var trackerDayOfWeek by remember { mutableIntStateOf(todayDayOfWeek) }
+    var requestedInstructionQuery by remember { mutableStateOf("") }
 
-    val playerAttributes = remember(
-        fullProfile,
-        levelInfo,
-        todayEntries,
-        todayAggregated,
-        sevenDayLogsByDate,
-        todayCheckin,
-        workoutUiState.workoutLogs,
-        hairJournalEntries,
-        hairTreatments,
-        workoutUiState.questHistory
-    ) {
-        RpgGamificationEngine.computePlayerAttributes(
-            fullProfile = fullProfile,
-            levelInfo = levelInfo,
-            todayEntries = todayEntries,
-            todayAggregated = todayAggregated,
-            sevenDayLogsByDate = sevenDayLogsByDate,
-            todayCheckin = todayCheckin,
-            workoutLogs = workoutUiState.workoutLogs,
-            hairJournalEntries = hairJournalEntries,
-            hairTreatments = hairTreatments,
-            questHistory = workoutUiState.questHistory
-        )
-    }
-
-    val dailyMissions = remember(
-        workoutUiState.todayDateKey,
-        fullProfile,
-        todayEntries,
-        todayAggregated,
-        todayCheckin,
-        workoutUiState.workoutLogs,
-        hairTreatments,
-        workoutUiState.questHistory,
-        workoutUiState.xpConfig
-    ) {
-        RpgGamificationEngine.evaluateDailyMissions(
-            todayDateKey = workoutUiState.todayDateKey.ifBlank { todayCheckin.dateKey },
-            fullProfile = fullProfile,
-            todayEntries = todayEntries,
-            todayAggregated = todayAggregated,
-            todayCheckin = todayCheckin,
-            workoutLogs = workoutUiState.workoutLogs,
-            hairTreatments = hairTreatments,
-            questHistory = workoutUiState.questHistory,
-            xpConfig = workoutUiState.xpConfig
-        )
-    }
-
-    val weeklyChallenges = remember(
-        workoutUiState.currentWeekKey,
-        sevenDayLogsByDate,
-        workoutUiState.workoutLogs,
-        hairJournalEntries,
-        hairTreatments,
-        xpEvents,
-        workoutUiState.questHistory,
-        workoutUiState.xpConfig
-    ) {
-        RpgGamificationEngine.evaluateWeeklyChallenges(
-            currentWeekKey = workoutUiState.currentWeekKey.ifBlank { "2026-W50" },
-            sevenDayLogsByDate = sevenDayLogsByDate,
-            workoutLogs = workoutUiState.workoutLogs,
-            hairJournalEntries = hairJournalEntries,
-            hairTreatments = hairTreatments,
-            xpEvents = xpEvents,
-            questHistory = workoutUiState.questHistory,
-            xpConfig = workoutUiState.xpConfig
-        )
-    }
-
-    val completedQuestHistoryCount = remember(workoutUiState.questHistory) {
-        workoutUiState.questHistory.count { it.statusEnum() == QuestStatus.COMPLETED }
-    }
-
-    val achievements = remember(
-        fullProfile.core,
-        levelInfo,
-        xpEvents,
-        workoutUiState.workoutLogs.size,
-        hairJournalEntries.size,
-        hairTreatments.size,
-        completedQuestHistoryCount
-    ) {
-        WorkoutAndAchievementEngine.evaluateAchievements(
-            profile = fullProfile.core,
-            levelInfo = levelInfo,
-            xpEvents = xpEvents,
-            workoutLogsCount = workoutUiState.workoutLogs.size,
-            hairJournalCount = hairJournalEntries.size,
-            activeTreatmentsCount = hairTreatments.size,
-            completedQuestsCount = completedQuestHistoryCount
-        )
-    }
-
-    val unlockedCount = achievements.count { it.isUnlocked }
-
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("activity_module_root"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Sub-Navigation Bar (Workouts, Progress & Grocery, AI Assistant, Daily Goals & XP)
-        item {
-            Surface(
+        // Minimal white/lavender top navigation strip
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = SecondaryBackground
+        ) {
+            FlowRow(
                 modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                ActivitySectionTab.entries.forEach { tab ->
                     FilterChip(
-                        selected = workoutUiState.selectedTabIndex == 0,
-                        onClick = { workoutViewModel.selectTab(0) },
-                        label = { Text("Workouts") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.FitnessCenter, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        modifier = Modifier.testTag("subtab_workouts")
-                    )
-                    FilterChip(
-                        selected = workoutUiState.selectedTabIndex == 3,
-                        onClick = { workoutViewModel.selectTab(3) },
-                        label = { Text("Progress & Grocery") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        modifier = Modifier.testTag("subtab_analytics_planning")
-                    )
-                    FilterChip(
-                        selected = workoutUiState.selectedTabIndex == 2,
-                        onClick = { workoutViewModel.selectTab(2) },
-                        label = { Text("AI Assistant") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        modifier = Modifier.testTag("subtab_ai_assistant")
-                    )
-                    FilterChip(
-                        selected = workoutUiState.selectedTabIndex == 1,
-                        onClick = { workoutViewModel.selectTab(1) },
-                        label = { Text("Goals & XP") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        modifier = Modifier.testTag("subtab_quests_achievements")
-                    )
-                }
-            }
-        }
-
-        // Holographic RPG Celebration Overlay (Quest Completed / XP Reward / Level Up)
-        item {
-            HolographicRpgCelebrationOverlay(
-                celebration = workoutUiState.latestCelebration,
-                reducedMotion = reducedMotion,
-                onDismiss = { workoutViewModel.dismissCelebration() }
-            )
-        }
-
-        // Status / Error Feedback Banners
-        if (workoutUiState.statusBanner != null) {
-            item {
-                Surface(
-                    modifier = Modifier
-                        .widthIn(max = 720.dp)
-                        .fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, EmeraldVitality)
-                ) {
-                    Text(
-                        text = workoutUiState.statusBanner,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = EmeraldVitality,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-        }
-
-        if (workoutUiState.errorBanner != null) {
-            item {
-                Surface(
-                    modifier = Modifier
-                        .widthIn(max = 720.dp)
-                        .fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, CrimsonDanger)
-                ) {
-                    Text(
-                        text = workoutUiState.errorBanner,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = CrimsonDanger,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-        }
-
-        when (workoutUiState.selectedTabIndex) {
-            0 -> {
-                item {
-                    LeanBodyAndWorkoutsSection(
-                        fullProfile = fullProfile,
-                        workoutProgram = workoutProgram,
-                        workoutLogs = workoutUiState.workoutLogs,
-                        bodyMetrics = workoutUiState.bodyMetrics,
-                        onLogPrescribedDay = { plan, duration, rpe, volume, notes ->
-                            workoutViewModel.logPrescribedWorkoutDay(
-                                plan = plan,
-                                userWeightKg = fullProfile.core.weightKg,
-                                durationMinutes = duration,
-                                rpeScore = rpe,
-                                totalVolumeKg = volume,
-                                sessionNotes = notes
+                        selected = activeTab == tab,
+                        onClick = { workoutViewModel.selectTab(tab.index) },
+                        label = {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1
                             )
                         },
-                        onLogCustomWorkout = { focus, title, duration, sets, volume, rpe, notes ->
+                        leadingIcon = {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SoftLavenderSurface,
+                            selectedLabelColor = PrimaryAccent,
+                            selectedLeadingIconColor = PrimaryAccent
+                        ),
+                        modifier = Modifier.testTag("activity_tab_${tab.name.lowercase()}")
+                    )
+                }
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = CardBorder)
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (workoutUiState.errorBanner != null) {
+                item {
+                    Surface(
+                        modifier = Modifier
+                            .widthIn(max = 760.dp)
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = ErrorRose.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, ErrorRose.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            text = workoutUiState.errorBanner,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ErrorRose,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+
+            when (activeTab) {
+                ActivitySectionTab.WEEKLY_PLAN -> item {
+                    WeeklyWorkoutPlanSection(
+                        todayDayOfWeek = todayDayOfWeek,
+                        exerciseOverrides = exerciseOverrides,
+                        onStartDayInTracker = { dayOfWeek ->
+                            trackerDayOfWeek = dayOfWeek
+                            workoutViewModel.selectTab(ActivitySectionTab.TRACKER.index)
+                        },
+                        onInspectExercise = { exerciseName ->
+                            requestedInstructionQuery = exerciseName
+                            workoutViewModel.selectTab(ActivitySectionTab.INSTRUCTIONS.index)
+                        },
+                        modifier = Modifier.widthIn(max = 760.dp)
+                    )
+                }
+
+                ActivitySectionTab.TODAYS_WORKOUT -> item {
+                    TodaysWorkoutSection(
+                        todayDay = PersonalWorkoutRoutine.dayFor(todayDayOfWeek),
+                        todayDateKey = workoutUiState.todayDateKey,
+                        todayWorkouts = workoutUiState.workoutLogs.filter { it.dateKey == workoutUiState.todayDateKey },
+                        exerciseOverrides = exerciseOverrides,
+                        onStartTodaysTracker = {
+                            trackerDayOfWeek = todayDayOfWeek
+                            workoutViewModel.selectTab(ActivitySectionTab.TRACKER.index)
+                        },
+                        onInspectExercise = { exerciseName ->
+                            requestedInstructionQuery = exerciseName
+                            workoutViewModel.selectTab(ActivitySectionTab.INSTRUCTIONS.index)
+                        },
+                        modifier = Modifier.widthIn(max = 760.dp)
+                    )
+                }
+
+                ActivitySectionTab.INSTRUCTIONS -> item {
+                    ExerciseInstructionsDirectorySection(
+                        initialSearchQuery = requestedInstructionQuery,
+                        exerciseOverrides = exerciseOverrides,
+                        onSaveExerciseOverride = onSaveExerciseOverride,
+                        modifier = Modifier.widthIn(max = 760.dp)
+                    )
+                }
+
+                ActivitySectionTab.TRACKER -> item {
+                    InteractiveWorkoutTrackerSection(
+                        selectedDayOfWeek = trackerDayOfWeek,
+                        onSelectDayOfWeek = { trackerDayOfWeek = it },
+                        userWeightKg = fullProfile.core.weightKg,
+                        exerciseOverrides = exerciseOverrides,
+                        onOpenInstructionsFor = { exName ->
+                            requestedInstructionQuery = exName
+                            workoutViewModel.selectTab(ActivitySectionTab.INSTRUCTIONS.index)
+                        },
+                        onSaveSession = { focus, title, duration, sets, volume, rpe, exercisesList, notes ->
                             workoutViewModel.logCustomWorkoutSession(
                                 focus = focus,
                                 title = title,
@@ -326,403 +265,599 @@ fun QuestsLogScreen(
                                 totalSets = sets,
                                 totalVolumeKg = volume,
                                 rpeScore = rpe,
-                                exercisesList = listOf(title),
+                                exercisesList = exercisesList,
                                 notes = notes
                             )
                         },
+                        modifier = Modifier.widthIn(max = 760.dp)
+                    )
+                }
+
+                ActivitySectionTab.HISTORY -> item {
+                    WorkoutHistorySection(
+                        workoutLogs = workoutUiState.workoutLogs,
                         onDeleteWorkout = { workoutViewModel.deleteWorkout(it) },
-                        onLogBodyMetric = { weight, waist, manualBf, notes ->
-                            workoutViewModel.logBodyMetricCheckin(
-                                weightKg = weight,
-                                heightCm = fullProfile.core.heightCm,
-                                waistCm = waist,
-                                sex = fullProfile.core.sexEnum(),
-                                manualBodyFatPercent = manualBf,
-                                notes = notes
-                            )
-                        },
-                        onDeleteBodyMetric = { workoutViewModel.deleteBodyMetric(it) }
+                        onOpenTracker = { workoutViewModel.selectTab(ActivitySectionTab.TRACKER.index) },
+                        modifier = Modifier.widthIn(max = 760.dp)
+                    )
+                }
+
+                ActivitySectionTab.SUMMARY -> item {
+                    WeeklyActivitySummarySection(
+                        workoutLogs = workoutUiState.workoutLogs,
+                        modifier = Modifier.widthIn(max = 760.dp)
                     )
                 }
             }
+        }
+    }
+}
 
-            1 -> {
-                // 1. Solo Leveling Player Status & 5 Core RPG Attributes
-                item {
-                    SoloLevelingPlayerStatusWindow(
-                        playerName = fullProfile.core.displayName,
-                        levelInfo = levelInfo,
-                        attributes = playerAttributes,
-                        reducedMotion = reducedMotion
-                    )
-                }
+/**
+ * 1. Weekly Workout Plan — Exact Monday–Sunday personal training split.
+ */
+@Composable
+private fun WeeklyWorkoutPlanSection(
+    todayDayOfWeek: Int,
+    exerciseOverrides: Map<String, ExerciseTargetOverride>,
+    onStartDayInTracker: (Int) -> Unit,
+    onInspectExercise: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expandedDayOfWeek by remember { mutableIntStateOf(todayDayOfWeek) }
 
-                // 2. 8 Daily Quests & 4 Weekly Challenges + Configurable XP Engine
-                item {
-                    DailyMissionsAndWeeklyChallengesSection(
-                        todayDateKey = workoutUiState.todayDateKey.ifBlank { todayCheckin.dateKey },
-                        currentWeekKey = workoutUiState.currentWeekKey.ifBlank { "2026-W50" },
-                        dailyMissions = dailyMissions,
-                        weeklyChallenges = weeklyChallenges,
-                        xpConfig = workoutUiState.xpConfig,
-                        onUpdateXpConfig = { newCfg -> workoutViewModel.updateXpConfig(newCfg) },
-                        onClaimMissionXp = { mission ->
-                            workoutViewModel.claimQuestMission(
-                                mission = mission,
-                                currentTotalXp = fullProfile.core.totalXp
-                            )
-                        },
-                        onMarkMissionMissed = { mission ->
-                            workoutViewModel.markQuestMissed(mission)
-                        }
-                    )
-                }
+    HudSystemWindow(
+        title = "Weekly Workout Plan",
+        accentColor = PrimaryAccent,
+        modifier = modifier.testTag("activity_weekly_plan_section")
+    ) {
+        Text(
+            text = "Your 7-day aesthetic lean-physique routine. Tap any day to inspect exercises, review beginner form guides, or start tracking.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SecondaryText
+        )
 
-                // 3. RPG Achievements Hall (First Healthy Week, First 10 Workouts, Nutrition Consistency, Hydration Streak, First Monthly Hair Journal, 30-Day Consistency)
-                item {
-                    HudSystemWindow(
-                        title = "Hunter Achievements Hall ($unlockedCount / ${achievements.size} Unlocked)",
-                        accentColor = AmberAlert,
-                        modifier = Modifier.widthIn(max = 720.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = "Every badge unlocks deterministically from real logged meals, workouts, hair journal entries, and verified daily quests.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            achievements.forEach { ach ->
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (ach.isUnlocked) EmeraldVitality else MaterialTheme.colorScheme.outline
-                                    )
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PersonalWorkoutRoutine.weeklySchedule.forEach { day ->
+                val isToday = day.dayOfWeek == todayDayOfWeek
+                val isExpanded = expandedDayOfWeek == day.dayOfWeek
+
+                Surface(
+                    onClick = {
+                        expandedDayOfWeek = if (isExpanded) -1 else day.dayOfWeek
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isToday) SoftLavenderSurface.copy(alpha = 0.55f) else SecondaryBackground,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isToday) PrimaryAccent.copy(alpha = 0.45f) else CardBorder
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("weekly_plan_day_${day.dayOfWeek}")
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                    Text(
+                                        text = "${day.dayName} – ${day.splitTitle}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = PrimaryText
+                                    )
+                                    if (isToday) {
+                                        Surface(
+                                            shape = RoundedCornerShape(5.dp),
+                                            color = PrimaryAccent
                                         ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    imageVector = if (ach.isUnlocked) Icons.Filled.EmojiEvents else Icons.Filled.Lock,
-                                                    contentDescription = null,
-                                                    tint = if (ach.isUnlocked) EmeraldVitality else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    text = ach.title,
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
                                             Text(
-                                                text = "${ach.currentCount}/${ach.targetCount} • ${ach.xpRewardLabel}",
+                                                text = "TODAY",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = if (ach.isUnlocked) EmeraldVitality else SystemCyan
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                             )
                                         }
-                                        Text(
-                                            text = ach.description,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        LinearProgressIndicator(
-                                            progress = { ach.progressFraction },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            color = if (ach.isUnlocked) EmeraldVitality else SystemCyan
-                                        )
                                     }
+                                }
+                                Text(
+                                    text = "${day.muscleFocus} • ${day.exercises.size} exercises • ~${day.estimatedMinutes} min",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SecondaryText
+                                )
+                            }
+                            Icon(
+                                imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                tint = SecondaryText
+                            )
+                        }
+
+                        AnimatedVisibility(visible = isExpanded) {
+                            Column(
+                                modifier = Modifier.padding(top = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                HorizontalDivider(color = CardBorder)
+                                day.exercises.forEach { ex ->
+                                    val override = exerciseOverrides[ex.id]
+                                    val reps = override?.customReps?.takeIf { it.isNotBlank() } ?: ex.repsDisplay
+                                    val wt = override?.customWeight?.takeIf { it.isNotBlank() } ?: ex.defaultWeightLabel
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = ex.name,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                                color = PrimaryText
+                                            )
+                                            Text(
+                                                text = "${ex.sets} × $reps • $wt",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = SecondaryText
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = { onInspectExercise(ex.name) },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text("Guide", style = MaterialTheme.typography.labelSmall, color = PrimaryAccent)
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Button(
+                                    onClick = { onStartDayInTracker(day.dayOfWeek) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = PrimaryAccent,
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("start_day_tracker_${day.dayOfWeek}")
+                                ) {
+                                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (day.isRecoveryDay) "Open Sunday Recovery Check-In" else "Start ${day.dayName} in Tracker",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
                                 }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
 
-                // 4. Persistent Quest History
-                item {
-                    QuestHistorySection(questHistory = workoutUiState.questHistory)
+/**
+ * 2. Today's Workout — Automatically highlights today's scheduled routine + today's logged sessions.
+ */
+@Composable
+private fun TodaysWorkoutSection(
+    todayDay: WeeklyWorkoutDay,
+    todayDateKey: String,
+    todayWorkouts: List<WorkoutSessionLog>,
+    exerciseOverrides: Map<String, ExerciseTargetOverride>,
+    onStartTodaysTracker: () -> Unit,
+    onInspectExercise: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    HudSystemWindow(
+        title = "Today's Workout — ${todayDay.dayName} (${todayDay.splitTitle})",
+        accentColor = if (todayDay.isRecoveryDay) SuccessGreen else PrimaryAccent,
+        modifier = modifier.testTag("activity_todays_workout_section")
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = SoftLavenderSurface.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.25f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (todayDay.isRecoveryDay) Icons.Filled.SelfImprovement else Icons.Filled.FitnessCenter,
+                        contentDescription = null,
+                        tint = PrimaryAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "${todayDay.splitTitle} • ${todayDay.muscleFocus}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryText
+                    )
                 }
+                Text(
+                    text = todayDay.safetyTip,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
+                )
+            }
+        }
 
-                // 5. Verified XP Ledger
-                item {
-                    HudSystemWindow(
-                        title = "Verified XP Ledger (${xpEvents.size})",
-                        accentColor = SubtleViolet,
-                        modifier = Modifier.widthIn(max = 720.dp)
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            todayDay.exercises.forEachIndexed { idx, ex ->
+                val override = exerciseOverrides[ex.id]
+                val reps = override?.customReps?.takeIf { it.isNotBlank() } ?: ex.repsDisplay
+                val wt = override?.customWeight?.takeIf { it.isNotBlank() } ?: ex.defaultWeightLabel
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = SecondaryBackground,
+                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (xpEvents.isEmpty()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.History,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Text(
-                                    text = "No verified XP records yet",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Complete your System Calibration, log a workout, or clear any Daily Quest to record verified XP here.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Every entry below is persisted in Firestore from verified completed activities.",
+                                text = "${idx + 1}. ${ex.name}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = FontWeight.SemiBold,
+                                color = PrimaryText
                             )
+                            Text(
+                                text = "${ex.sets} sets × $reps • $wt • Rest ${ex.restSeconds}s",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SecondaryText
+                            )
+                        }
+                        TextButton(
+                            onClick = { onInspectExercise(ex.name) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Form", style = MaterialTheme.typography.labelSmall, color = PrimaryAccent)
                         }
                     }
                 }
+            }
+        }
 
-                items(xpEvents, key = { it.id.ifEmpty { "${it.source}_${it.dateKey}_${it.title}" } }) { event ->
-                    val timeLabel = event.createdAt?.toDate()?.let { date ->
-                        SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(date)
-                    } ?: event.dateKey
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(
+            onClick = onStartTodaysTracker,
+            shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PrimaryAccent,
+                contentColor = Color.White
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("today_open_tracker_button")
+        ) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = if (todayDay.isRecoveryDay) "Log Recovery & Mobility" else "Start Today's Workout Tracker",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
 
+        if (todayWorkouts.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "Completed today ($todayDateKey)",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = PrimaryText
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                todayWorkouts.forEach { log ->
                     Surface(
-                        modifier = Modifier
-                            .widthIn(max = 720.dp)
-                            .fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        color = SubtleSurface.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = "Completed",
+                                tint = SuccessGreen,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = log.workoutTitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PrimaryText
+                                )
+                                Text(
+                                    text = "${log.durationMinutes} min • ${log.totalSetsCompleted} sets • ~${log.estimatedCaloriesBurned} kcal est.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SecondaryText
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 5. Workout History — Real saved workout_logs from Firestore.
+ */
+@Composable
+private fun WorkoutHistorySection(
+    workoutLogs: List<WorkoutSessionLog>,
+    onDeleteWorkout: (String) -> Unit,
+    onOpenTracker: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    HudSystemWindow(
+        title = "Workout History (${workoutLogs.size})",
+        accentColor = PrimaryAccent,
+        modifier = modifier.testTag("activity_workout_history_section")
+    ) {
+        if (workoutLogs.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.History,
+                    contentDescription = null,
+                    tint = SecondaryText,
+                    modifier = Modifier.size(32.dp)
+                )
+                Text(
+                    text = "No workouts logged yet",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = PrimaryText,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Sessions you record in the Workout Tracker will appear here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
+                )
+                OutlinedButton(
+                    onClick = onOpenTracker,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, CardBorder)
+                ) {
+                    Text("Open Workout Tracker", style = MaterialTheme.typography.labelMedium, color = PrimaryAccent)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                workoutLogs.forEach { log ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SubtleSurface.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = EmeraldVitality,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
                                 Text(
-                                    text = event.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "${event.sourceEnum().label} • $timeLabel",
+                                    text = log.workoutTitle,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Filled.Bolt,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PrimaryText
                                 )
                                 Text(
-                                    text = "+${event.xpDelta} XP",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "${log.dateKey} • ${log.focusEnum().label}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = PrimaryAccent
+                                )
+                                Text(
+                                    text = buildString {
+                                        append("${log.durationMinutes} min • ${log.totalSetsCompleted} sets • RPE ${log.rpeScore}/10 • ~${log.estimatedCaloriesBurned} kcal est.")
+                                        if (log.totalVolumeKg > 0.0) {
+                                            append(" • ${log.totalVolumeKg.roundToInt()} kg vol")
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SecondaryText
+                                )
+                                if (log.sessionNotes.isNotBlank()) {
+                                    Text(
+                                        text = log.sessionNotes,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SecondaryText
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = { onDeleteWorkout(log.id) },
+                                modifier = Modifier.testTag("delete_workout_${log.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Delete,
+                                    contentDescription = "Delete workout session",
+                                    tint = ErrorRose,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
 
-            2 -> {
-                item {
-                    val calToday = (todayAggregated.valueOrNull(NutrientKey.CALORIES) ?: 0.0).roundToInt()
-                    val protToday = (todayAggregated.valueOrNull(NutrientKey.PROTEIN) ?: 0.0).roundToInt()
+/**
+ * 6. Weekly Activity Summary — Derived strictly from real workout_logs over the past 7 days.
+ */
+@Composable
+private fun WeeklyActivitySummarySection(
+    workoutLogs: List<WorkoutSessionLog>,
+    modifier: Modifier = Modifier
+) {
+    val last7Dates = remember {
+        try {
+            val today = LocalDate.now()
+            (6 downTo 0).map { offset -> today.minusDays(offset.toLong()) }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+    val dateKeySet = remember(last7Dates) { last7Dates.map { it.toString() }.toSet() }
+    val weeklyLogs = remember(workoutLogs, dateKeySet) {
+        if (dateKeySet.isEmpty()) workoutLogs.take(7)
+        else workoutLogs.filter { it.dateKey in dateKeySet }
+    }
 
-                    AiHealthAssistantSection(
-                        fullProfile = fullProfile,
-                        todayMealsCount = todayEntries.size,
-                        todayCaloriesConsumed = calToday,
-                        todayProteinG = protToday,
-                        workoutsCount = workoutUiState.workoutLogs.size,
-                        hairJournalCount = hairJournalEntries.size,
-                        activeTreatmentsCount = hairTreatments.size,
-                        hasActiveMealPlan = activeDietPlan != null,
-                        messages = workoutUiState.assistantMessages,
-                        isStreaming = workoutUiState.isAssistantStreaming,
-                        streamingPartialText = workoutUiState.streamingPartialText,
-                        lastFailedQuestion = workoutUiState.lastFailedQuestion,
-                        onSendQuestion = { query ->
-                            workoutViewModel.askAiHealthAssistant(
-                                question = query,
-                                fullProfile = fullProfile,
-                                todayAggregated = todayAggregated,
-                                latestHairJournal = hairJournalEntries.firstOrNull(),
-                                activeTreatments = hairTreatments,
-                                todayEntries = todayEntries,
-                                sevenDayLogsByDate = sevenDayLogsByDate,
-                                allHairJournalEntries = hairJournalEntries,
-                                activeDietPlan = activeDietPlan,
-                                todayCheckin = todayCheckin,
-                                isRetry = false
+    val sessionsCount = weeklyLogs.size
+    val totalMinutes = weeklyLogs.sumOf { it.durationMinutes }
+    val totalSets = weeklyLogs.sumOf { it.totalSetsCompleted }
+    val totalEstimatedKcal = weeklyLogs.sumOf { it.estimatedCaloriesBurned }
+
+    HudSystemWindow(
+        title = "Weekly Activity Summary",
+        accentColor = PrimaryAccent,
+        modifier = modifier.testTag("activity_weekly_summary_section")
+    ) {
+        Text(
+            text = "Summary of your recorded workout sessions over the past 7 days.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SecondaryText
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NutrientTargetChip(
+                label = "Sessions (7d)",
+                value = "$sessionsCount",
+                accentColor = PrimaryAccent,
+                modifier = Modifier.weight(1f)
+            )
+            NutrientTargetChip(
+                label = "Active Time",
+                value = "$totalMinutes min",
+                accentColor = SuccessGreen,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NutrientTargetChip(
+                label = "Total Sets",
+                value = "$totalSets",
+                accentColor = SecondaryAccent,
+                modifier = Modifier.weight(1f)
+            )
+            NutrientTargetChip(
+                label = "Est. Burn (MET)",
+                value = "~$totalEstimatedKcal kcal",
+                accentColor = PrimaryAccent,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        if (last7Dates.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "Last 7 Days",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = PrimaryText
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = SubtleSurface.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, CardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    last7Dates.forEach { date ->
+                        val key = date.toString()
+                        val mins = weeklyLogs.filter { it.dateKey == key }.sumOf { it.durationMinutes }
+                        val active = mins > 0
+                        val dayShort = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(3)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(if (active) PrimaryAccent else CardBorder),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (active) "${mins}m" else "—",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (active) Color.White else SecondaryText
+                                )
+                            }
+                            Text(
+                                text = dayShort,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) PrimaryText else SecondaryText
                             )
-                        },
-                        onRetryQuestion = { retryQuery ->
-                            workoutViewModel.askAiHealthAssistant(
-                                question = retryQuery,
-                                fullProfile = fullProfile,
-                                todayAggregated = todayAggregated,
-                                latestHairJournal = hairJournalEntries.firstOrNull(),
-                                activeTreatments = hairTreatments,
-                                todayEntries = todayEntries,
-                                sevenDayLogsByDate = sevenDayLogsByDate,
-                                allHairJournalEntries = hairJournalEntries,
-                                activeDietPlan = activeDietPlan,
-                                todayCheckin = todayCheckin,
-                                isRetry = true
-                            )
-                        },
-                        onClearHistory = { workoutViewModel.clearChatHistory() }
-                    )
-                }
-            }
-
-            3 -> {
-                val effectiveDateKey = workoutUiState.todayDateKey.ifBlank { todayCheckin.dateKey }
-                val currencySymbol = if (fullProfile.core.country.contains("India", ignoreCase = true)) "₹" else "$"
-
-                item {
-                    val dailyReport = remember(
-                        effectiveDateKey,
-                        fullProfile,
-                        todayEntries,
-                        todayAggregated,
-                        todayCheckin,
-                        workoutUiState.workoutLogs
-                    ) {
-                        AnalyticsAndPlanningEngine.buildDailyReport(
-                            todayDateKey = effectiveDateKey,
-                            fullProfile = fullProfile,
-                            todayEntries = todayEntries,
-                            todayAggregated = todayAggregated,
-                            todayCheckin = todayCheckin,
-                            workoutLogs = workoutUiState.workoutLogs
-                        )
-                    }
-
-                    val weeklyReport = remember(
-                        fullProfile,
-                        todayEntries,
-                        sevenDayLogsByDate,
-                        workoutUiState.workoutLogs,
-                        workoutUiState.bodyMetrics,
-                        workoutUiState.questHistory
-                    ) {
-                        AnalyticsAndPlanningEngine.buildWeeklyReport(
-                            fullProfile = fullProfile,
-                            todayEntries = todayEntries,
-                            sevenDayLogsByDate = sevenDayLogsByDate,
-                            workoutLogs = workoutUiState.workoutLogs,
-                            bodyMetrics = workoutUiState.bodyMetrics,
-                            questHistory = workoutUiState.questHistory
-                        )
-                    }
-
-                    val monthlyReport = remember(
-                        fullProfile,
-                        todayEntries,
-                        sevenDayLogsByDate,
-                        workoutUiState.workoutLogs,
-                        workoutUiState.bodyMetrics,
-                        hairJournalEntries,
-                        hairTreatments,
-                        xpEvents,
-                        workoutUiState.questHistory
-                    ) {
-                        AnalyticsAndPlanningEngine.buildMonthlyReport(
-                            fullProfile = fullProfile,
-                            todayEntries = todayEntries,
-                            sevenDayLogsByDate = sevenDayLogsByDate,
-                            workoutLogs = workoutUiState.workoutLogs,
-                            bodyMetrics = workoutUiState.bodyMetrics,
-                            hairJournalEntries = hairJournalEntries,
-                            hairTreatments = hairTreatments,
-                            xpEvents = xpEvents,
-                            questHistory = workoutUiState.questHistory
-                        )
-                    }
-
-                    AnalyticsDashboardWindow(
-                        selectedTimeframe = workoutUiState.selectedAnalyticsTimeframe,
-                        onSelectTimeframe = { tf -> workoutViewModel.selectAnalyticsTimeframe(tf) },
-                        dailyReport = dailyReport,
-                        weeklyReport = weeklyReport,
-                        monthlyReport = monthlyReport
-                    )
-                }
-
-                item {
-                    SmartGroceryPlannerWindow(
-                        groceryItems = workoutUiState.groceryItems,
-                        hasActiveMealPlan = activeDietPlan != null,
-                        currencySymbol = currencySymbol,
-                        onGenerateNewList = {
-                            workoutViewModel.generateSmartGroceryListFromPlan(
-                                fullProfile = fullProfile,
-                                activeDietPlan = activeDietPlan
-                            )
-                        },
-                        onAddCustomItem = { name, cat, dailyG, weeklyCost ->
-                            workoutViewModel.addCustomGroceryItem(
-                                foodName = name,
-                                category = cat,
-                                dailyQuantityGrams = dailyG,
-                                estimatedWeeklyCost = weeklyCost,
-                                currencySymbol = currencySymbol
-                            )
-                        },
-                        onUpdateQuantity = { item, newDailyG ->
-                            workoutViewModel.updateGroceryItemQuantity(item, newDailyG)
-                        },
-                        onTogglePurchased = { item ->
-                            workoutViewModel.toggleGroceryItemPurchased(item)
-                        },
-                        onRemoveItem = { itemId ->
-                            workoutViewModel.removeGroceryItem(itemId)
                         }
-                    )
-                }
-
-                item {
-                    SmartNotificationsWindow(
-                        prefs = workoutUiState.notificationPrefs,
-                        activeTreatments = hairTreatments,
-                        onUpdatePrefs = { newPrefs ->
-                            workoutViewModel.updateNotificationPreferences(newPrefs)
-                        },
-                        onNotificationFeedback = { msg, isErr ->
-                            workoutViewModel.postNotificationFeedback(msg, isErr)
-                        }
-                    )
+                    }
                 }
             }
         }

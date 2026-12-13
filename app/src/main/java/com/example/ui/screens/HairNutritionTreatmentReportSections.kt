@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,16 +19,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.RestaurantMenu
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.Search
+import com.example.ui.icons.Alarm
+import com.example.ui.icons.LocalHospital
+import com.example.ui.icons.NotificationsNone
+import com.example.ui.icons.Restaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -49,209 +51,229 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.domain.ClinicalAdvisorySeverity
+import com.example.data.FoodCompositionCatalog
 import com.example.domain.FoodCatalogItem
-import com.example.domain.HairEvidenceType
+import com.example.domain.FoodLogEntry
+import com.example.domain.FullHealthProfile
 import com.example.domain.HairIntelligenceEngine
-import com.example.domain.HairMonthlyReport
 import com.example.domain.HairNutrientEvaluation
 import com.example.domain.HairTreatmentRecord
+import com.example.domain.MealSlot
 import com.example.domain.NutrientEngine
+import com.example.domain.NutrientKey
 import com.example.ui.components.HudSystemWindow
-import com.example.ui.theme.AmberAlert
-import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.EmeraldVitality
-import com.example.ui.theme.SubtleViolet
-import com.example.ui.theme.SystemCyan
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.ErrorRose
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryAccent
+import com.example.ui.theme.SecondaryBackground
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
+import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WarningAmber
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * 3. Hair Nutrition Log — Clean log showing today's meals, protein intake vs goal,
+ *    important hair-supporting nutrients, and quick meal logging directly from Hair Health.
+ */
 @Composable
-fun HairNutritionIntelligenceSection(
+fun HairNutritionLogSection(
+    fullProfile: FullHealthProfile,
+    todayEntries: List<FoodLogEntry>,
+    todayAggregated: NutrientEngine.AggregatedNutrientDay,
     evaluations: List<HairNutrientEvaluation>,
-    onQuickLogSuggestedFood: (FoodCatalogItem) -> Unit
+    onLogFood: (MealSlot, FoodCatalogItem, Double, String, Double) -> Unit
 ) {
-    HudSystemWindow(
-        title = "Hair Nutrition Intelligence • 10-Nutrient Database Link",
-        accentColor = EmeraldVitality
-    ) {
-        Text(
-            text = "Connected live to your ICMR-NIN, USDA FoodData Central, and Open Food Facts meal logs. Displays daily intake, reference intake, nutritional gaps, suitable whole-food suggestions, and whether clinical evidence relates to biochemical deficiency or normal hair biology.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+    var showQuickMealPicker by remember { mutableStateOf(false) }
+    var selectedFoodForPortion by remember { mutableStateOf<FoodCatalogItem?>(null) }
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            evaluations.forEach { eval ->
-                HairNutrientIntelligenceCard(
-                    evaluation = eval,
-                    onQuickLogSuggestedFood = onQuickLogSuggestedFood
-                )
-            }
-        }
-    }
-}
+    val consumedProteinG = (todayAggregated.valueOrNull(NutrientKey.PROTEIN) ?: 0.0)
+    val targetProteinG = fullProfile.core.targetProteinG.coerceAtLeast(45)
+    val proteinProgress = (consumedProteinG / targetProteinG.toDouble()).toFloat().coerceIn(0f, 1f)
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HairNutrientIntelligenceCard(
-    evaluation: HairNutrientEvaluation,
-    onQuickLogSuggestedFood: (FoodCatalogItem) -> Unit
-) {
-    val progress = (evaluation.completionPercent / 100f).coerceIn(0f, 1f)
-    val accent = when {
-        evaluation.completionPercent >= 85 -> EmeraldVitality
-        evaluation.completionPercent >= 50 -> ElectricBlue
-        else -> AmberAlert
-    }
-    val evidenceBadgeColor = when (evaluation.evidenceType) {
-        HairEvidenceType.DEFICIENCY_LINKED -> AmberAlert
-        HairEvidenceType.NORMAL_BIOLOGY_STRUCTURAL -> SystemCyan
-        HairEvidenceType.BOTH_DEFICIENCY_AND_BIOLOGY -> SubtleViolet
-    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Daily Protein & Meals Summary Card
+        HudSystemWindow(
+            title = "Hair Nutrition Log",
+            accentColor = PrimaryAccent
+        ) {
+            Text(
+                text = "Track daily meals, protein intake, and key hair-supporting nutrients against your nutrition goals.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText
+            )
 
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("hair_nutrient_card_${evaluation.nutrient.key}")
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+            Spacer(modifier = Modifier.height(12.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = evaluation.nutrient.label,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Today: ${evaluation.formattedConsumedToday()} / Ref Target: ${evaluation.formattedReferenceTarget()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                SmallBadgeChip(
-                    text = "${evaluation.completionPercent}% DRI",
-                    color = accent
+                Text(
+                    text = "Protein Intake Today",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryText
+                )
+                Text(
+                    text = "${NutrientEngine.formatNumber(consumedProteinG)} / ${targetProteinG} g",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryAccent
                 )
             }
-
             Spacer(modifier = Modifier.height(6.dp))
             LinearProgressIndicator(
-                progress = { progress },
-                color = accent,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                progress = { proteinProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = SuccessGreen,
+                trackColor = SubtleSurface
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = { showQuickMealPicker = true },
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryAccent,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("hair_nutrition_log_meal_button")
             ) {
-                Text(
-                    text = "Nutritional Gap: ${evaluation.formattedGap()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (evaluation.nutritionalGap > 0.0) AmberAlert else EmeraldVitality
-                )
-                Text(
-                    text = "7-Day Avg: ${evaluation.sevenDayAvgIntake?.let { "${NutrientEngine.formatNumber(it)} ${evaluation.nutrient.unit}" } ?: "Unavailable"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Log a Meal", style = MaterialTheme.typography.labelMedium)
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Evidence Classification Badge (Deficiency vs. Normal Hair Biology)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Filled.Science,
-                    contentDescription = null,
-                    tint = evidenceBadgeColor,
-                    modifier = Modifier.size(15.dp)
-                )
+            if (todayEntries.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = evaluation.evidenceType.badgeLabel,
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "Today's Logged Meals (${todayEntries.size})",
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = evidenceBadgeColor
+                    color = PrimaryText
                 )
-            }
-            if (evaluation.isConfirmedDeficiencyInProfile) {
-                Spacer(modifier = Modifier.height(4.dp))
-                SmallBadgeChip(
-                    text = "Clinician-Confirmed Deficiency Logged in Profile",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = evaluation.biologicalExplanation,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "VERIFIED DATABASE SOURCES:",
-                style = MaterialTheme.typography.labelSmall,
-                color = SystemCyan
-            )
-            Text(
-                text = evaluation.topCatalogFoodSources.joinToString(" • ") { item ->
-                    val perServing = (item.nutrientsPer100g[evaluation.nutrient.key] ?: 0.0) *
-                        (item.defaultMeasure.gramsPerUnit / 100.0)
-                    "${item.name} (${NutrientEngine.formatNumber(perServing)} ${evaluation.nutrient.unit})"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            if (evaluation.suggestedFoodsForUserDiet.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "SUGGESTED FOODS FOR YOUR DIET & ALLERGY PROFILE (TAP TO LOG):",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = EmeraldVitality
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    evaluation.suggestedFoodsForUserDiet.forEach { food ->
-                        val perServing = (food.nutrientsPer100g[evaluation.nutrient.key] ?: 0.0) *
-                            (food.defaultMeasure.gramsPerUnit / 100.0)
-                        OutlinedButton(
-                            onClick = { onQuickLogSuggestedFood(food) },
-                            modifier = Modifier.testTag("log_hair_food_${evaluation.nutrient.key}_${food.foodId}")
+                Spacer(modifier = Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    todayEntries.forEach { entry ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = SubtleSurface.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, CardBorder),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                Icons.Filled.RestaurantMenu,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = entry.foodName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = PrimaryText
+                                    )
+                                    Text(
+                                        text = "${entry.slotEnum().label} • ${entry.portionGrams.roundToInt()} g",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = SecondaryText
+                                    )
+                                }
+                                Text(
+                                    text = "${entry.proteinG}g protein",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SuccessGreen,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Hair-Supporting Nutrients Card
+        HudSystemWindow(
+            title = "Key Hair-Supporting Nutrients",
+            accentColor = SecondaryAccent
+        ) {
+            Text(
+                text = "Derived from your logged meals today. Missing label values remain marked Unavailable rather than zero.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                evaluations.forEach { eval ->
+                    val progress = (eval.completionPercent / 100f).coerceIn(0f, 1f)
+                    val barColor = when {
+                        eval.completionPercent >= 85 -> SuccessGreen
+                        eval.completionPercent >= 50 -> PrimaryAccent
+                        else -> WarningAmber
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SecondaryBackground,
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("hair_nutrient_card_${eval.nutrient.key}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = eval.nutrient.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PrimaryText
+                                )
+                                Text(
+                                    text = "${eval.formattedConsumedToday()} / ${eval.formattedReferenceTarget()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SecondaryText
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                color = barColor,
+                                trackColor = SubtleSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(3.dp))
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "+ ${food.name.substringBefore("(").trim()} (+${NutrientEngine.formatNumber(perServing)} ${evaluation.nutrient.unit})",
-                                style = MaterialTheme.typography.labelSmall
+                                text = eval.evidenceType.badgeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PrimaryAccent
                             )
                         }
                     }
@@ -259,13 +281,102 @@ private fun HairNutrientIntelligenceCard(
             }
         }
     }
+
+    if (showQuickMealPicker) {
+        QuickFoodPickerDialog(
+            onDismiss = { showQuickMealPicker = false },
+            onSelectFood = { item ->
+                showQuickMealPicker = false
+                selectedFoodForPortion = item
+            }
+        )
+    }
+
+    selectedFoodForPortion?.let { foodItem ->
+        PortionSelectionDialog(
+            food = foodItem,
+            onDismiss = { selectedFoodForPortion = null },
+            onConfirmLog = { slot, grams, measureLbl, qty ->
+                onLogFood(slot, foodItem, grams, measureLbl, qty)
+                selectedFoodForPortion = null
+            }
+        )
+    }
 }
 
+@Composable
+private fun QuickFoodPickerDialog(
+    onDismiss: () -> Unit,
+    onSelectFood: (FoodCatalogItem) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(query) {
+        FoodCompositionCatalog.searchLocal(query, null, null).take(20)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Select a Food to Log", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it.take(60) },
+                    label = { Text("Search food catalog") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                filtered.forEach { item ->
+                    val prot = item.nutrientsPer100g[NutrientKey.PROTEIN.key] ?: 0.0
+                    val kcal = item.nutrientsPer100g[NutrientKey.CALORIES.key]?.roundToInt() ?: 0
+                    Surface(
+                        onClick = { onSelectFood(item) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = SubtleSurface.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(
+                                text = item.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = PrimaryText
+                            )
+                            Text(
+                                text = "$kcal kcal • ${prot}g protein per 100g",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SecondaryText
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
+/**
+ * 4. Hair Care Routine — Manually add dermatologist-recommended treatments and schedules,
+ *    toggle daily completion, and configure treatment reminders.
+ */
 @Composable
 fun HairTreatmentTrackerSection(
     todayDateKey: String,
     treatments: List<HairTreatmentRecord>,
     weeklyAdherencePercent: Int,
+    treatmentRemindersEnabled: Boolean = true,
+    onToggleTreatmentReminders: (Boolean) -> Unit = {},
     onSaveTreatment: (HairTreatmentRecord) -> Unit,
     onToggleTodayCompletion: (HairTreatmentRecord) -> Unit,
     onDeleteTreatment: (String) -> Unit
@@ -274,69 +385,104 @@ fun HairTreatmentTrackerSection(
     var showTreatmentDialog by remember { mutableStateOf(false) }
 
     HudSystemWindow(
-        title = "Clinician-Prescribed Treatment Tracker • Adherence $weeklyAdherencePercent%",
-        accentColor = ElectricBlue
+        title = "Hair Care Routine • $weeklyAdherencePercent% Weekly",
+        accentColor = PrimaryAccent
     ) {
-        // Mandatory Medical & Dosage Safety Notice
+        // Medical boundary notice
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = AmberAlert.copy(alpha = 0.12f),
-            border = BorderStroke(1.dp, AmberAlert.copy(alpha = 0.7f)),
+            color = SoftLavenderSurface.copy(alpha = 0.6f),
+            border = BorderStroke(1.dp, CardBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("treatment_tracker_safety_notice")
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.LocalHospital,
-                        contentDescription = null,
-                        tint = AmberAlert,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "CLINICIAN-PRESCRIBED REGIMENS ONLY",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AmberAlert
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LocalHospital,
+                    contentDescription = null,
+                    tint = PrimaryAccent,
+                    modifier = Modifier.size(18.dp)
+                )
                 Text(
-                    text = "Log only treatments prescribed by your doctor or dermatologist (e.g., Follihair, Minichek-F 5% minoxidil, 8X-KT shampoo). NutriLevel AI never automatically prescribes finasteride, minoxidil, or supplements, never recommends changing prescribed dosages, and never classifies increased shedding as harmless initial shedding.",
+                    text = "Manually record dermatologist-recommended treatments and schedules. NutriLevel AI never prescribes medications or recommends changing prescribed doses.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = PrimaryText
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Treatment Reminders Toggle
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = SubtleSurface.copy(alpha = 0.5f),
+            border = BorderStroke(1.dp, CardBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.NotificationsNone, contentDescription = null, tint = PrimaryAccent, modifier = Modifier.size(18.dp))
+                    Column {
+                        Text("Routine Reminders", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = PrimaryText)
+                        Text("Reminders follow your manually entered schedule", style = MaterialTheme.typography.labelSmall, color = SecondaryText)
+                    }
+                }
+                Switch(
+                    checked = treatmentRemindersEnabled,
+                    onCheckedChange = onToggleTreatmentReminders,
+                    modifier = Modifier.testTag("hair_routine_reminders_switch")
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         Button(
             onClick = {
                 editingTreatment = HairTreatmentRecord(startDate = todayDateKey)
                 showTreatmentDialog = true
             },
+            shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PrimaryAccent,
+                contentColor = Color.White
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("add_clinician_treatment_button")
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("ADD CLINICIAN-PRESCRIBED TREATMENT")
+            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Add Treatment or Routine Step", style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         if (treatments.isEmpty()) {
             Text(
-                text = "No clinician-prescribed treatments entered yet. Tap above to add your dermatologist-prescribed regimen and reminder schedule.",
+                text = "No treatments added yet. Tap above to add your dermatologist-recommended routine and reminder time.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = SecondaryText
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 treatments.forEach { record ->
                     TreatmentRecordCard(
                         todayDateKey = todayDateKey,
@@ -377,16 +523,18 @@ private fun TreatmentRecordCard(
 ) {
     val completedToday = record.isCompletedOn(todayDateKey)
     val hasSideEffects = record.reportedSideEffects.isNotEmpty() || record.sideEffectNotes.isNotBlank()
-    val borderColor = when {
-        hasSideEffects -> MaterialTheme.colorScheme.error
-        completedToday -> EmeraldVitality
-        else -> ElectricBlue
-    }
 
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.6f)),
+        color = SecondaryBackground,
+        border = BorderStroke(
+            1.dp,
+            when {
+                hasSideEffects -> ErrorRose.copy(alpha = 0.6f)
+                completedToday -> SuccessGreen.copy(alpha = 0.5f)
+                else -> CardBorder
+            }
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("treatment_card_${record.productName.lowercase().replace(" ", "_")}")
@@ -401,98 +549,75 @@ private fun TreatmentRecordCard(
                     Text(
                         text = record.productName,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryText
                     )
                     Text(
-                        text = "Prescribed Frequency: ${record.prescribedFrequency} (${record.weeklyTargetDoses}x/week)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "${record.prescribedFrequency} • ${record.weeklyTargetDoses}x/week",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PrimaryAccent
                     )
                 }
                 Row {
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit treatment", tint = SystemCyan)
+                    IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Edit treatment", tint = PrimaryAccent, modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            Icons.Filled.Delete,
-                            contentDescription = "Delete treatment",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+                    IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Delete treatment", tint = ErrorRose, modifier = Modifier.size(18.dp))
                     }
                 }
             }
 
             if (record.activeIngredients.isNotBlank()) {
-                Text(
-                    text = "Active Ingredients (${if (record.ingredientsVerified) "Verified" else "User-Entered"}): ${record.activeIngredients}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                SmallBadgeChip(
-                    text = "Start: ${record.startDate}",
-                    color = SystemCyan
-                )
-                SmallBadgeChip(
-                    text = if (record.reminderEnabled) "Reminder: ${record.reminderTime} Daily" else "Reminder Off",
-                    color = if (record.reminderEnabled) ElectricBlue else MaterialTheme.colorScheme.outline
-                )
-                SmallBadgeChip(
-                    text = "Completed Doses: ${record.completedDates.size}",
-                    color = EmeraldVitality
-                )
-                if (record.nextFollowUpDate.isNotBlank()) {
-                    SmallBadgeChip(
-                        text = "Follow-Up: ${record.nextFollowUpDate}",
-                        color = SubtleViolet
-                    )
-                }
-            }
-
-            if (record.prescribingClinician.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Prescribing Clinician: ${record.prescribingClinician}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = record.activeIngredients,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
                 )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                SmallBadgeChip(
+                    text = if (record.reminderEnabled) "Reminder: ${record.reminderTime}" else "Reminder Off",
+                    color = if (record.reminderEnabled) PrimaryAccent else SecondaryText
+                )
+                SmallBadgeChip(
+                    text = "${record.completedDates.size} logged",
+                    color = SuccessGreen
+                )
+                if (record.nextFollowUpDate.isNotBlank()) {
+                    SmallBadgeChip(text = "Follow-up: ${record.nextFollowUpDate}", color = SecondaryAccent)
+                }
             }
 
             if (hasSideEffects) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                    color = ErrorRose.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, ErrorRose.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Text(
-                            text = "POSSIBLE ADVERSE EFFECTS LOGGED — MEDICAL FOLLOW-UP RECOMMENDED",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = "Reported: ${(record.reportedSideEffects + listOfNotNull(record.sideEffectNotes.ifBlank { null })).joinToString(", ")}. Contact your prescribing dermatologist promptly. Do not alter dosages without medical guidance.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    Text(
+                        text = "Reported symptoms: ${(record.reportedSideEffects + listOfNotNull(record.sideEffectNotes.ifBlank { null })).joinToString(", ")}. Contact your dermatologist; do not alter dosages on your own.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRose,
+                        modifier = Modifier.padding(8.dp)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedButton(
                 onClick = onToggleToday,
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                border = BorderStroke(1.dp, if (completedToday) SuccessGreen.copy(alpha = 0.5f) else CardBorder),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("toggle_treatment_today_${record.productName.lowercase().replace(" ", "_")}")
@@ -500,16 +625,15 @@ private fun TreatmentRecordCard(
                 Icon(
                     imageVector = if (completedToday) Icons.Filled.CheckCircle else Icons.Filled.Alarm,
                     contentDescription = null,
-                    tint = if (completedToday) EmeraldVitality else SystemCyan,
-                    modifier = Modifier.size(18.dp)
+                    tint = if (completedToday) SuccessGreen else PrimaryAccent,
+                    modifier = Modifier.size(16.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (completedToday) {
-                        "COMPLETED FOR TODAY ($todayDateKey) • TAP TO UNDO"
-                    } else {
-                        "MARK TODAY'S PRESCRIBED DOSE COMPLETED (+20 XP)"
-                    }
+                    text = if (completedToday) "Completed Today • Tap to Undo" else "Mark Done Today",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (completedToday) SuccessGreen else PrimaryText,
+                    maxLines = 1
                 )
             }
         }
@@ -542,9 +666,9 @@ fun HairTreatmentDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (initialRecord.id.isBlank()) "ENTER CLINICIAN-PRESCRIBED TREATMENT" else "EDIT PRESCRIBED TREATMENT",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                text = if (initialRecord.id.isBlank()) "Add Dermatologist Treatment" else "Edit Treatment",
+                style = MaterialTheme.typography.titleLarge,
+                color = PrimaryText
             )
         },
         text = {
@@ -554,33 +678,10 @@ fun HairTreatmentDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "QUICK-FILL EXAMPLE USER-ENTERED TREATMENTS (IF PRESCRIBED BY YOUR DOCTOR):",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = SystemCyan
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HairIntelligenceEngine.CLINICIAN_TREATMENT_TEMPLATES.forEach { template ->
-                        FilterChip(
-                            selected = productName.equals(template.productName, ignoreCase = true),
-                            onClick = {
-                                productName = template.productName
-                                activeIngredients = template.verifiedActiveIngredients
-                                ingredientsVerified = template.ingredientsVerified
-                                prescribedFrequency = template.examplePrescribedFrequency
-                                weeklyDosesText = template.defaultWeeklyDoses.toString()
-                                reminderTime = template.defaultReminderTime
-                            },
-                            label = { Text(template.productName) },
-                            modifier = Modifier.testTag("template_chip_${template.productName.lowercase().replace(" ", "_")}")
-                        )
-                    }
-                }
-
                 OutlinedTextField(
                     value = productName,
                     onValueChange = { productName = it.take(100) },
-                    label = { Text("Prescribed Product Name *") },
+                    label = { Text("Treatment or Product Name *") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -590,7 +691,7 @@ fun HairTreatmentDialog(
                 OutlinedTextField(
                     value = activeIngredients,
                     onValueChange = { activeIngredients = it.take(200) },
-                    label = { Text("Active Ingredients (if verified on label)") },
+                    label = { Text("Active Ingredients (optional)") },
                     minLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -603,15 +704,16 @@ fun HairTreatmentDialog(
                         onCheckedChange = { ingredientsVerified = it }
                     )
                     Text(
-                        text = "Active ingredients verified against clinician prescription / package label",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "Matches dermatologist prescription or label",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryText
                     )
                 }
 
                 OutlinedTextField(
                     value = prescribedFrequency,
                     onValueChange = { prescribedFrequency = it.take(80) },
-                    label = { Text("Doctor-Prescribed Frequency (never change without clinician advice)") },
+                    label = { Text("Recommended Schedule (e.g. Once daily)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -622,7 +724,7 @@ fun HairTreatmentDialog(
                     OutlinedTextField(
                         value = weeklyDosesText,
                         onValueChange = { weeklyDosesText = it.filter { ch -> ch.isDigit() }.take(2) },
-                        label = { Text("Doses / Week (1-21)") },
+                        label = { Text("Times / Week") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier
@@ -632,7 +734,7 @@ fun HairTreatmentDialog(
                     OutlinedTextField(
                         value = startDate,
                         onValueChange = { startDate = it.take(10) },
-                        label = { Text("Start Date (YYYY-MM-DD)") },
+                        label = { Text("Start Date") },
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -655,12 +757,9 @@ fun HairTreatmentDialog(
                             .testTag("treatment_reminder_time_input")
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Reminder", style = MaterialTheme.typography.bodySmall)
+                        Text("Remind", style = MaterialTheme.typography.bodySmall)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Switch(
-                            checked = reminderEnabled,
-                            onCheckedChange = { reminderEnabled = it }
-                        )
+                        Switch(checked = reminderEnabled, onCheckedChange = { reminderEnabled = it })
                     }
                 }
 
@@ -668,14 +767,14 @@ fun HairTreatmentDialog(
                     OutlinedTextField(
                         value = prescribingClinician,
                         onValueChange = { prescribingClinician = it.take(100) },
-                        label = { Text("Prescribing Doctor (optional)") },
+                        label = { Text("Dermatologist (opt.)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = nextFollowUpDate,
                         onValueChange = { nextFollowUpDate = it.take(20) },
-                        label = { Text("Follow-Up Date (YYYY-MM-DD)") },
+                        label = { Text("Follow-up Date") },
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -683,12 +782,12 @@ fun HairTreatmentDialog(
                     )
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = CardBorder)
 
                 Text(
-                    text = "SIDE EFFECTS & ADVERSE SYMPTOM LOG (TRIGGERS MEDICAL FOLLOW-UP ADVISORY):",
+                    text = "Side Effects Log (optional — triggers follow-up reminder)",
                     style = MaterialTheme.typography.labelSmall,
-                    color = AmberAlert
+                    color = WarningAmber
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     HairIntelligenceEngine.COMMON_SIDE_EFFECT_OPTIONS.forEach { effect ->
@@ -699,8 +798,7 @@ fun HairTreatmentDialog(
                                 if (selected) selectedSideEffects.remove(effect)
                                 else selectedSideEffects.add(effect)
                             },
-                            label = { Text(effect) },
-                            modifier = Modifier.testTag("side_effect_chip_${effect.lowercase().take(12).replace(" ", "_")}")
+                            label = { Text(effect, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
@@ -708,11 +806,9 @@ fun HairTreatmentDialog(
                 OutlinedTextField(
                     value = sideEffectNotes,
                     onValueChange = { sideEffectNotes = it.take(500) },
-                    label = { Text("Side Effect / Adverse Symptom Notes (optional)") },
+                    label = { Text("Symptom notes (optional)") },
                     minLines = 2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("treatment_side_effects_notes_input")
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
@@ -724,10 +820,10 @@ fun HairTreatmentDialog(
                     val safeStart = if (startDate.trim().length == 10) startDate.trim() else "2026-12-08"
                     onConfirm(
                         initialRecord.copy(
-                            productName = productName.trim().ifEmpty { "Clinician-Prescribed Treatment" },
+                            productName = productName.trim().ifEmpty { "Dermatologist Treatment" },
                             activeIngredients = activeIngredients.trim(),
                             ingredientsVerified = ingredientsVerified,
-                            prescribedFrequency = prescribedFrequency.trim().ifEmpty { "As prescribed" },
+                            prescribedFrequency = prescribedFrequency.trim().ifEmpty { "As recommended" },
                             weeklyTargetDoses = safeDoses,
                             startDate = safeStart,
                             reminderTime = safeReminder,
@@ -742,221 +838,11 @@ fun HairTreatmentDialog(
                 enabled = productName.isNotBlank(),
                 modifier = Modifier.testTag("save_treatment_confirm_button")
             ) {
-                Text("SAVE TREATMENT")
+                Text("Save")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("CANCEL")
-            }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun HairMonthlyReportSection(
-    availableMonths: List<String>,
-    selectedMonth: String,
-    report: HairMonthlyReport,
-    onSelectMonth: (String) -> Unit
-) {
-    HudSystemWindow(
-        title = "Monthly Hair Progress Report • ${report.yearMonth}",
-        accentColor = SystemCyan
-    ) {
-        Text(
-            text = "Synthesizes saved photographs, shedding/scalp observations, 10-nutrient dietary logs, and treatment adherence while strictly distinguishing user-observed changes from clinical conclusions.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            availableMonths.forEach { month ->
-                FilterChip(
-                    selected = month == selectedMonth,
-                    onClick = { onSelectMonth(month) },
-                    label = { Text(month) },
-                    modifier = Modifier.testTag("report_month_chip_$month")
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Key Monthly Metrics Summary Grid
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ReportMetricBox(
-                label = "Journal Logs",
-                value = "${report.journalEntriesCount}",
-                subtitle = "${report.frontalPhotosCount + report.crownPhotosCount + report.topPhotosCount} Photos",
-                color = SubtleViolet,
-                modifier = Modifier.weight(1f)
-            )
-            ReportMetricBox(
-                label = "Nutrition Adequacy",
-                value = "${report.nutritionAdequacyPercent}%",
-                subtitle = "10 Hair Nutrients",
-                color = EmeraldVitality,
-                modifier = Modifier.weight(1f)
-            )
-            ReportMetricBox(
-                label = "Treatment Adherence",
-                value = "${report.treatmentAdherencePercent}%",
-                subtitle = "Prescribed Doses",
-                color = ElectricBlue,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Section 1: Observed Changes (Fact-based from user logs)
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, SystemCyan.copy(alpha = 0.5f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("monthly_report_observed_changes_card")
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = "1. OBSERVED CHANGES (FROM SAVED PHOTOS, JOURNAL & LOGS)",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = SystemCyan
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                report.observedChangesSummary.forEach { item ->
-                    Text(
-                        text = "• $item",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(vertical = 2.dp)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Section 2: Clinical Conclusions & Diagnostic Boundaries
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, SubtleViolet.copy(alpha = 0.6f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("monthly_report_clinical_boundaries_card")
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = "2. CLINICAL CONCLUSIONS & DIAGNOSTIC DISTINCTION",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = SubtleViolet
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                report.clinicalBoundariesAndConclusions.forEach { item ->
-                    Text(
-                        text = "• $item",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(vertical = 2.dp)
-                    )
-                }
-            }
-        }
-
-        if (report.activeMedicalAdvisories.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            report.activeMedicalAdvisories.forEach { advisory ->
-                val color = if (advisory.severity == ClinicalAdvisorySeverity.URGENT_MEDICAL_FOLLOWUP) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    AmberAlert
-                }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = color.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, color),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.WarningAmber,
-                                contentDescription = null,
-                                tint = color,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = advisory.title,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = color
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = advisory.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Recommended Action: ${advisory.recommendedAction}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = color
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReportMetricBox(
-    label: String,
-    value: String,
-    subtitle: String,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.5f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
 }

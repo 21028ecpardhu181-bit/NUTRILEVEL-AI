@@ -75,11 +75,11 @@ fun HudSystemWindow(
         border = BorderStroke(1.dp, CardBorder),
         shadowElevation = 1.dp
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             if (!title.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 14.dp)
+                    modifier = Modifier.padding(bottom = 10.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -87,10 +87,10 @@ fun HudSystemWindow(
                             .height(16.dp)
                             .background(accentColor, RoundedCornerShape(2.dp))
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = PrimaryText,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -322,24 +322,26 @@ fun NutrientTargetChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = SubtleSurface.copy(alpha = 0.65f),
         border = BorderStroke(1.dp, CardBorder)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = SecondaryText
+                style = MaterialTheme.typography.labelSmall,
+                color = SecondaryText,
+                maxLines = 1
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = PrimaryText
+                color = PrimaryText,
+                maxLines = 1
             )
         }
     }

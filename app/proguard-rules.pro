@@ -1,21 +1,23 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# NutriLevel AI ProGuard / R8 rules for fast, compact release APKs
+# Keep full class tree-shaking & resource shrinking while avoiding slow bytecode re-optimization passes
+-dontoptimize
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve Firestore @Keep models and domain data classes serialized by Firestore
+-keep @androidx.annotation.Keep class * { *; }
+-keep class com.example.domain.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve BroadcastReceivers declared in AndroidManifest.xml
+-keep class com.example.core.DailyReminderReceiver { *; }
+-keep class com.example.core.ReminderBootReceiver { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep Jetpack Credential Manager & Google Identity classes
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+
+# Keep Firebase AI Logic / Firestore / Auth reflection targets
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
+-dontwarn org.bouncycastle.**

@@ -212,4 +212,51 @@ object NutritionCalculator {
             safetyNote = safetyNote
         )
     }
+
+    /**
+     * Calculates remaining carbohydrate target in grams given total calories, protein, and fat.
+     * Protein = 4 kcal/g, Fat = 9 kcal/g, Carbohydrates = 4 kcal/g.
+     */
+    fun calculateRemainingCarbsG(calories: Int, proteinG: Int, fatG: Int): Int {
+        val remainingCalories = (calories - (proteinG * 4) - (fatG * 9)).coerceAtLeast(160)
+        return (remainingCalories / 4.0).roundToInt().coerceIn(40, 750)
+    }
+
+    /**
+     * Default fitness targets for Lean Aesthetic Physique with Visible Six-Pack Abs:
+     * - Maintenance calories: 2,200–2,300 kcal (2,250 kcal midpoint)
+     * - Daily calorie deficit: 300 kcal
+     * - Target calories: 1,900–2,000 kcal (Default: 1,950 kcal)
+     * - Daily protein target: 140 g
+     * - Fat: ~55–65 g (Default: 60 g)
+     * - Carbohydrates: Remaining calories ((1950 - 560 - 540) / 4 ≈ 213 g)
+     * - Fibre: 25–35 g (Default: 30 g)
+     */
+    fun leanAestheticSixPackTargets(
+        weightKg: Double = 70.0,
+        heightCm: Double = 172.0
+    ): NutritionTargets {
+        val bmi = calculateBmi(weightKg, heightCm)
+        val targetCalories = 1950
+        val proteinG = 140
+        val fatG = 60
+        val carbsG = calculateRemainingCarbsG(targetCalories, proteinG, fatG) // 213 g
+        val fiberG = 30
+        return NutritionTargets(
+            bmr = 1650,
+            tdee = 2250, // 2,200–2,300 kcal maintenance
+            bmi = bmi,
+            calories = targetCalories,
+            proteinG = proteinG,
+            carbsG = carbsG,
+            fatG = fatG,
+            fiberG = fiberG,
+            waterMl = 3000,
+            ironMg = 10.0,
+            zincMg = 11.0,
+            vitaminDIu = 600,
+            biotinMcg = 30,
+            safetyNote = "Goal: Lean aesthetic physique with visible six-pack abs • Maintenance: 2,200–2,300 kcal • Deficit: 300 kcal/day • Target: 1,950 kcal (1,900–2,000 kcal), 140 g protein, 55–65 g fat, remaining carbs, 25–35 g fibre."
+        )
+    }
 }

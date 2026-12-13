@@ -8,12 +8,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,16 +27,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.Info
+import com.example.ui.icons.AddAPhoto
+import com.example.ui.icons.GridOn
+import com.example.ui.icons.PhotoLibrary
+import com.example.ui.icons.RestartAlt
+import com.example.ui.icons.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -74,14 +75,26 @@ import com.example.domain.HairPhotoAngle
 import com.example.domain.ScalpSeverityLevel
 import com.example.domain.SheddingObservationLevel
 import com.example.ui.components.HudSystemWindow
-import com.example.ui.theme.AmberAlert
-import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.EmeraldVitality
-import com.example.ui.theme.SubtleViolet
-import com.example.ui.theme.SystemCyan
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.ErrorRose
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryAccent
+import com.example.ui.theme.SecondaryBackground
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
+import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WarningAmber
 import java.io.File
 import kotlin.math.roundToInt
 
+/**
+ * Clean Hair Photo Journal:
+ * - Upload & organize Front hairline, Crown, and Top-view photos via Android Photo Picker
+ * - Chronological timeline of saved entries
+ * - Zero fake/sample photo generators and zero RPG/XP labels
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HairJournalSection(
@@ -89,20 +102,49 @@ fun HairJournalSection(
     journalEntries: List<HairJournalEntry>,
     onSaveEntry: (HairJournalEntry) -> Unit,
     onDeleteEntry: (String) -> Unit,
-    onOpenComparisonForEntry: (HairJournalEntry) -> Unit
+    onSelectForComparison: (HairJournalEntry) -> Unit
 ) {
     var editingEntry by remember { mutableStateOf<HairJournalEntry?>(null) }
     var showEntryModal by remember { mutableStateOf(false) }
 
     HudSystemWindow(
-        title = "Hair Progress Journal • Photographs & Scalp Observations",
-        accentColor = SubtleViolet
+        title = "Hair Photo Journal",
+        accentColor = PrimaryAccent
     ) {
         Text(
-            text = "Record frontal, crown, and top-of-head progress photographs using the zero-permission Android Photo Picker along with shedding, dandruff, and itching observations.",
+            text = "Upload Front hairline, Crown, and Top-view photos from your gallery to maintain a consistent visual timeline.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = SecondaryText
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Consistency guide tip
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = SoftLavenderSurface.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, CardBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = null,
+                    tint = PrimaryAccent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "For consistent comparisons, take photos in the same room lighting, same camera distance, and with dry hair parted the same way.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PrimaryText
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
 
         Button(
@@ -110,39 +152,46 @@ fun HairJournalSection(
                 editingEntry = HairJournalEntry(dateKey = todayDateKey)
                 showEntryModal = true
             },
+            shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PrimaryAccent,
+                contentColor = Color.White
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("add_hair_journal_entry_button")
         ) {
-            Icon(Icons.Filled.AddAPhoto, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("NEW HAIR JOURNAL ENTRY (+25 XP)")
+            Icon(Icons.Filled.AddAPhoto, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Add Photo Journal Entry", style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (journalEntries.isEmpty()) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = SubtleSurface.copy(alpha = 0.5f),
+                border = BorderStroke(1.dp, CardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "No Hair Journal entries logged yet.",
+                        text = "No photo entries yet",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        fontWeight = FontWeight.Medium,
+                        color = PrimaryText
                     )
                     Text(
-                        text = "Tap 'NEW HAIR JOURNAL ENTRY' above to upload frontal, crown, and top-of-head photographs or generate reference photos to test side-by-side comparison.",
+                        text = "Add your first Front hairline, Crown, or Top-view photo to start your chronological timeline.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = SecondaryText
                     )
                 }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 journalEntries.forEach { entry ->
                     HairJournalEntryCard(
                         entry = entry,
@@ -151,7 +200,7 @@ fun HairJournalSection(
                             showEntryModal = true
                         },
                         onDelete = { onDeleteEntry(entry.id) },
-                        onCompare = { onOpenComparisonForEntry(entry) }
+                        onSelectForComparison = { onSelectForComparison(entry) }
                     )
                 }
             }
@@ -177,20 +226,20 @@ private fun HairJournalEntryCard(
     entry: HairJournalEntry,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onCompare: () -> Unit
+    onSelectForComparison: () -> Unit
 ) {
     val shedding = entry.sheddingEnum()
     val shedColor = when (shedding) {
-        SheddingObservationLevel.NORMAL_LOW -> EmeraldVitality
-        SheddingObservationLevel.MODERATE -> ElectricBlue
-        SheddingObservationLevel.ELEVATED -> AmberAlert
-        SheddingObservationLevel.SEVERE_PERSISTENT -> MaterialTheme.colorScheme.error
+        SheddingObservationLevel.NORMAL_LOW -> SuccessGreen
+        SheddingObservationLevel.MODERATE -> PrimaryAccent
+        SheddingObservationLevel.ELEVATED -> WarningAmber
+        SheddingObservationLevel.SEVERE_PERSISTENT -> ErrorRose
     }
 
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, shedColor.copy(alpha = 0.45f)),
+        color = SecondaryBackground,
+        border = BorderStroke(1.dp, CardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("hair_journal_card_${entry.dateKey}")
@@ -203,46 +252,45 @@ private fun HairJournalEntryCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "JOURNAL DATE: ${entry.dateKey}",
+                        text = entry.dateKey,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryText
                     )
                     Text(
-                        text = "Visual Appearance Self-Ratings • Hairline ${entry.hairlineVisualScore}/5 • Crown ${entry.crownVisualScore}/5 • Density Appearance ${entry.densityAppearanceScore}/5",
+                        text = "${entry.uploadedPhotoCount}/3 angles • Shedding: ${shedding.label.substringBefore("(").trim()}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = SecondaryText
                     )
                 }
                 Row {
-                    IconButton(
-                        onClick = onCompare,
-                        modifier = Modifier.testTag("compare_journal_${entry.dateKey}")
-                    ) {
-                        Icon(
-                            Icons.Filled.Compare,
-                            contentDescription = "Compare photos",
-                            tint = SystemCyan
-                        )
+                    TextButton(onClick = onSelectForComparison) {
+                        Text("Compare", style = MaterialTheme.typography.labelSmall, color = PrimaryAccent)
                     }
                     IconButton(
                         onClick = onEdit,
-                        modifier = Modifier.testTag("edit_journal_${entry.dateKey}")
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("edit_journal_${entry.dateKey}")
                     ) {
                         Icon(
-                            Icons.Filled.Edit,
-                            contentDescription = "Edit journal entry",
-                            tint = MaterialTheme.colorScheme.primary
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = "Edit entry",
+                            tint = PrimaryAccent,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.testTag("delete_journal_${entry.dateKey}")
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("delete_journal_${entry.dateKey}")
                     ) {
                         Icon(
-                            Icons.Filled.Delete,
-                            contentDescription = "Delete journal entry",
-                            tint = MaterialTheme.colorScheme.error
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = "Delete entry",
+                            tint = ErrorRose,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -250,57 +298,46 @@ private fun HairJournalEntryCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // 3 Angle Photo Thumbnails Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HairPhotoAngle.entries.forEach { angle ->
-                    val path = entry.photoForAngle(angle)
                     AnglePhotoThumbnailBox(
                         angle = angle,
-                        photoPath = path,
+                        photoPath = entry.photoForAngle(angle),
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 SmallBadgeChip(
-                    text = "Shedding: ${shedding.label} (~${entry.estimatedShedCount} strands)",
+                    text = "Shedding: ${shedding.label.substringBefore("(").trim()}",
                     color = shedColor
                 )
-                SmallBadgeChip(
-                    text = "Dandruff: ${entry.dandruffEnum().label}",
-                    color = if (entry.dandruffEnum() == ScalpSeverityLevel.NONE) EmeraldVitality else AmberAlert
-                )
-                SmallBadgeChip(
-                    text = "Itching: ${entry.itchingEnum().label}",
-                    color = if (entry.itchingEnum() == ScalpSeverityLevel.NONE) EmeraldVitality else AmberAlert
-                )
+                if (entry.dandruffEnum() != ScalpSeverityLevel.NONE) {
+                    SmallBadgeChip(text = "Dandruff: ${entry.dandruffEnum().label}", color = WarningAmber)
+                }
+                if (entry.itchingEnum() != ScalpSeverityLevel.NONE) {
+                    SmallBadgeChip(text = "Itching: ${entry.itchingEnum().label}", color = WarningAmber)
+                }
             }
 
-            if (entry.scalpNotes.isNotBlank() || entry.generalNotes.isNotBlank()) {
+            if (entry.generalNotes.isNotBlank() || entry.scalpNotes.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                if (entry.scalpNotes.isNotBlank()) {
-                    Text(
-                        text = "Scalp Note: ${entry.scalpNotes}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                if (entry.generalNotes.isNotBlank()) {
-                    Text(
-                        text = "Progress Note: ${entry.generalNotes}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                val combinedNotes = listOf(entry.scalpNotes, entry.generalNotes)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+                Text(
+                    text = combinedNotes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
+                )
             }
         }
     }
@@ -319,15 +356,10 @@ private fun AnglePhotoThumbnailBox(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(86.dp)
+                .height(84.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    1.dp,
-                    if (photoPath.isNotBlank()) SystemCyan.copy(alpha = 0.5f)
-                    else MaterialTheme.colorScheme.outlineVariant,
-                    RoundedCornerShape(8.dp)
-                ),
+                .background(SoftLavenderSurface.copy(alpha = 0.4f))
+                .border(1.dp, CardBorder, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (photoPath.isNotBlank()) {
@@ -340,17 +372,17 @@ private fun AnglePhotoThumbnailBox(
                 )
             } else {
                 Text(
-                    text = "No ${angle.shortLabel}\nPhoto",
+                    text = "No photo",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SecondaryText
                 )
             }
         }
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = angle.shortLabel,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = SecondaryText
         )
     }
 }
@@ -405,9 +437,9 @@ fun HairJournalEntryDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (initialEntry.id.isBlank()) "NEW HAIR JOURNAL ENTRY" else "EDIT HAIR JOURNAL ENTRY",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                text = if (initialEntry.id.isBlank()) "Add Hair Photo Entry" else "Edit Hair Photo Entry",
+                style = MaterialTheme.typography.titleLarge,
+                color = PrimaryText
             )
         },
         text = {
@@ -420,7 +452,7 @@ fun HairJournalEntryDialog(
                 OutlinedTextField(
                     value = dateKey,
                     onValueChange = { dateKey = it.take(10) },
-                    label = { Text("Entry Date (YYYY-MM-DD)") },
+                    label = { Text("Date (YYYY-MM-DD)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -428,131 +460,79 @@ fun HairJournalEntryDialog(
                 )
 
                 Text(
-                    text = "1. UPLOAD PROGRESS PHOTOGRAPHS (FRONTAL, CROWN, TOP-OF-HEAD)",
+                    text = "Progress Photos (Front hairline, Crown, Top view)",
                     style = MaterialTheme.typography.labelMedium,
-                    color = SystemCyan
-                )
-                Text(
-                    text = "Uses zero-permission Android Photo Picker or generates a standardized reference angle photo for emulator testing.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryText
                 )
 
-                // Frontal photo upload row
                 PhotoUploadRow(
-                    angle = HairPhotoAngle.FRONTAL,
+                    angleLabel = "Front hairline",
+                    angleTag = "frontal",
                     currentPath = frontalPhotoRef,
                     onPickPhoto = {
                         frontalPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    onGenerateSamplePhoto = {
-                        HairPhotoStorage.createReferenceAnglePhoto(
-                            context = context,
-                            angleCode = "FRONTAL",
-                            dateKey = dateKey.ifBlank { "2026-12-08" },
-                            progressionStage = hairlineScore
-                        )?.let { frontalPhotoRef = it }
-                    },
                     onClear = { frontalPhotoRef = "" }
                 )
 
-                // Crown photo upload row
                 PhotoUploadRow(
-                    angle = HairPhotoAngle.CROWN,
+                    angleLabel = "Crown",
+                    angleTag = "crown",
                     currentPath = crownPhotoRef,
                     onPickPhoto = {
                         crownPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    onGenerateSamplePhoto = {
-                        HairPhotoStorage.createReferenceAnglePhoto(
-                            context = context,
-                            angleCode = "CROWN",
-                            dateKey = dateKey.ifBlank { "2026-12-08" },
-                            progressionStage = crownScore
-                        )?.let { crownPhotoRef = it }
-                    },
                     onClear = { crownPhotoRef = "" }
                 )
 
-                // Top-of-head photo upload row
                 PhotoUploadRow(
-                    angle = HairPhotoAngle.TOP_OF_HEAD,
+                    angleLabel = "Top view",
+                    angleTag = "top_of_head",
                     currentPath = topPhotoRef,
                     onPickPhoto = {
                         topPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    onGenerateSamplePhoto = {
-                        HairPhotoStorage.createReferenceAnglePhoto(
-                            context = context,
-                            angleCode = "TOP_OF_HEAD",
-                            dateKey = dateKey.ifBlank { "2026-12-08" },
-                            progressionStage = densityScore
-                        )?.let { topPhotoRef = it }
-                    },
                     onClear = { topPhotoRef = "" }
                 )
 
-                HorizontalDivider()
+                HorizontalDivider(color = CardBorder)
 
                 Text(
-                    text = "2. VISUAL APPEARANCE SELF-OBSERVATION (1 = Baseline Concern, 5 = Strong Visual Coverage)",
+                    text = "Shedding & Scalp Observations",
                     style = MaterialTheme.typography.labelMedium,
-                    color = SubtleViolet
-                )
-                VisualScoreSelectorRow(
-                    label = "Hairline Appearance",
-                    score = hairlineScore,
-                    onScoreChange = { hairlineScore = it }
-                )
-                VisualScoreSelectorRow(
-                    label = "Crown Appearance",
-                    score = crownScore,
-                    onScoreChange = { crownScore = it }
-                )
-                VisualScoreSelectorRow(
-                    label = "Overall Density Appearance (Visual Only)",
-                    score = densityScore,
-                    onScoreChange = { densityScore = it }
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryText
                 )
 
-                HorizontalDivider()
-
-                Text(
-                    text = "3. DAILY SHEDDING OBSERVATIONS",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SheddingObservationLevel.entries.forEach { level ->
                         FilterChip(
                             selected = sheddingLevel == level,
                             onClick = { sheddingLevel = level },
-                            label = { Text(level.label) },
+                            label = { Text(level.label.substringBefore("(").trim(), style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier.testTag("shedding_chip_${level.name.lowercase()}")
                         )
                     }
                 }
+
                 if (sheddingLevel.triggersMedicalFollowUp) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        color = ErrorRose.copy(alpha = 0.1f),
+                        border = BorderStroke(1.dp, ErrorRose.copy(alpha = 0.6f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Filled.WarningAmber,
-                                contentDescription = "Clinical follow-up warning",
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                            Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = ErrorRose, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Clinical Safety Warning: Do not assume increased or severe shedding is harmless initial shedding. Consult your dermatologist for persistent or heavy shedding.",
+                                text = "Persistent or elevated shedding should be evaluated by a dermatologist rather than assumed harmless.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
+                                color = ErrorRose
                             )
                         }
                     }
@@ -561,7 +541,7 @@ fun HairJournalEntryDialog(
                 OutlinedTextField(
                     value = shedCountText,
                     onValueChange = { shedCountText = it.filter { ch -> ch.isDigit() }.take(4) },
-                    label = { Text("Estimated Daily Shed Count (strands observed)") },
+                    label = { Text("Estimated daily shed count (optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier
@@ -569,59 +549,32 @@ fun HairJournalEntryDialog(
                         .testTag("journal_shed_count_input")
                 )
 
-                HorizontalDivider()
-
-                Text(
-                    text = "4. SCALP CONDITION (DANDRUFF & ITCHING)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Dandruff / Flaking Severity:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("Dandruff", style = MaterialTheme.typography.labelSmall, color = SecondaryText)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ScalpSeverityLevel.entries.forEach { level ->
                         FilterChip(
                             selected = dandruffLevel == level,
                             onClick = { dandruffLevel = level },
-                            label = { Text(level.label) },
-                            modifier = Modifier.testTag("dandruff_chip_${level.name.lowercase()}")
+                            label = { Text(level.label, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
 
-                Text(
-                    text = "Scalp Itching / Irritation Severity:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("Scalp Itching", style = MaterialTheme.typography.labelSmall, color = SecondaryText)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ScalpSeverityLevel.entries.forEach { level ->
                         FilterChip(
                             selected = itchingLevel == level,
                             onClick = { itchingLevel = level },
-                            label = { Text(level.label) },
-                            modifier = Modifier.testTag("itching_chip_${level.name.lowercase()}")
+                            label = { Text(level.label, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
 
                 OutlinedTextField(
-                    value = scalpNotes,
-                    onValueChange = { scalpNotes = it.take(400) },
-                    label = { Text("Scalp Condition Notes (optional)") },
-                    minLines = 2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("journal_scalp_notes_input")
-                )
-
-                OutlinedTextField(
                     value = generalNotes,
                     onValueChange = { generalNotes = it.take(800) },
-                    label = { Text("General Hair Journal Notes (optional)") },
+                    label = { Text("Notes (lighting, haircut, observations)") },
                     minLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -653,12 +606,12 @@ fun HairJournalEntryDialog(
                 },
                 modifier = Modifier.testTag("save_hair_journal_confirm_button")
             ) {
-                Text("SAVE JOURNAL ENTRY")
+                Text("Save Entry")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCEL")
+                Text("Cancel")
             }
         }
     )
@@ -666,106 +619,63 @@ fun HairJournalEntryDialog(
 
 @Composable
 private fun PhotoUploadRow(
-    angle: HairPhotoAngle,
+    angleLabel: String,
+    angleTag: String,
     currentPath: String,
     onPickPhoto: () -> Unit,
-    onGenerateSamplePhoto: () -> Unit,
     onClear: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(10.dp),
+        color = SubtleSurface.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, CardBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = angle.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = angleLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = PrimaryText
                 )
+                Text(
+                    text = if (currentPath.isNotBlank()) "Photo attached" else "No photo selected",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (currentPath.isNotBlank()) SuccessGreen else SecondaryText
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (currentPath.isNotBlank()) {
                     TextButton(onClick = onClear) {
-                        Text("Clear", color = MaterialTheme.colorScheme.error)
+                        Text("Remove", style = MaterialTheme.typography.labelSmall, color = ErrorRose)
                     }
                 }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
                 OutlinedButton(
                     onClick = onPickPhoto,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pick_photo_${angle.name.lowercase()}")
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = Modifier.testTag("pick_photo_$angleTag")
                 ) {
-                    Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.PhotoLibrary, contentDescription = null, tint = PrimaryAccent, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Photo Picker")
+                    Text("Choose", style = MaterialTheme.typography.labelSmall, color = PrimaryText)
                 }
-                OutlinedButton(
-                    onClick = onGenerateSamplePhoto,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("sample_photo_${angle.name.lowercase()}")
-                ) {
-                    Icon(Icons.Filled.AddAPhoto, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Ref Photo")
-                }
-            }
-            if (currentPath.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Saved: ${currentPath.substringAfterLast("/")}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = EmeraldVitality
-                )
             }
         }
     }
 }
 
-@Composable
-private fun VisualScoreSelectorRow(
-    label: String,
-    score: Int,
-    onScoreChange: (Int) -> Unit
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "$score / 5",
-                style = MaterialTheme.typography.labelMedium,
-                color = SystemCyan
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (1..5).forEach { value ->
-                FilterChip(
-                    selected = score == value,
-                    onClick = { onScoreChange(value) },
-                    label = { Text("$value") }
-                )
-            }
-        }
-    }
-}
-
+/**
+ * Clean Side-by-Side Photo Comparison with consistent synchronized framing & zoom.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HairPhotoComparisonSection(
@@ -789,47 +699,33 @@ fun HairPhotoComparisonSection(
     val rightEntry = chronological.firstOrNull { it.id == rightEntryId } ?: chronological.lastOrNull()
 
     HudSystemWindow(
-        title = "Side-by-Side Photograph Comparison & Chronological Progress",
-        accentColor = SystemCyan
+        title = "Side-by-Side Photo Comparison",
+        accentColor = SecondaryAccent
     ) {
-        // Mandatory Scientific Boundary Notice
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = SubtleViolet.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, SubtleViolet.copy(alpha = 0.7f)),
+            color = SoftLavenderSurface.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, CardBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("photo_comparison_scientific_boundary")
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = "SCIENTIFIC & CLINICAL BOUNDARY",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = SubtleViolet
-                )
-                Text(
-                    text = "Photographs and visual ratings are for personal chronological appearance tracking only. This system never claims to measure actual microscopic follicle density (hairs/cm²) or diagnose pattern baldness or alopecia from photographs.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            Text(
+                text = "Photos track personal visual appearance only. They cannot measure microscopic follicle density, diagnose hair loss, or guarantee regrowth.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText,
+                modifier = Modifier.padding(10.dp)
+            )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // Angle selector chips
-        Text(
-            text = "SELECT PHOTOGRAPH ANGLE:",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             HairPhotoAngle.entries.forEach { angle ->
                 FilterChip(
                     selected = selectedAngle == angle,
                     onClick = { onSelectAngle(angle) },
-                    label = { Text(angle.label) },
+                    label = { Text(angle.shortLabel, style = MaterialTheme.typography.labelSmall) },
                     modifier = Modifier.testTag("compare_angle_${angle.name.lowercase()}")
                 )
             }
@@ -837,48 +733,37 @@ fun HairPhotoComparisonSection(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        if (chronological.isEmpty()) {
+        if (chronological.size < 2) {
             Text(
-                text = "Log at least one Hair Journal entry with photographs to use side-by-side comparison and crop/zoom controls.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "Upload photos on at least two different dates to compare earlier vs. latest views side by side.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText
             )
         } else {
-            // Date selectors for Left (Earlier / Baseline) and Right (Later / Follow-up)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "LEFT (BASELINE / EARLIER DATE)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SystemCyan
-                    )
+                    Text("Earlier", style = MaterialTheme.typography.labelSmall, color = SecondaryText)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         chronological.forEach { entry ->
                             FilterChip(
                                 selected = leftEntry?.id == entry.id,
                                 onClick = { onSelectLeftEntry(entry.id) },
-                                label = { Text(entry.dateKey) },
-                                modifier = Modifier.testTag("left_date_chip_${entry.dateKey}")
+                                label = { Text(entry.dateKey.takeLast(5), style = MaterialTheme.typography.labelSmall) }
                             )
                         }
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "RIGHT (LATER / CURRENT DATE)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EmeraldVitality
-                    )
+                    Text("Latest", style = MaterialTheme.typography.labelSmall, color = SecondaryText)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         chronological.forEach { entry ->
                             FilterChip(
                                 selected = rightEntry?.id == entry.id,
                                 onClick = { onSelectRightEntry(entry.id) },
-                                label = { Text(entry.dateKey) },
-                                modifier = Modifier.testTag("right_date_chip_${entry.dateKey}")
+                                label = { Text(entry.dateKey.takeLast(5), style = MaterialTheme.typography.labelSmall) }
                             )
                         }
                     }
@@ -887,174 +772,86 @@ fun HairPhotoComparisonSection(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Side-by-Side Comparison Viewports with Synchronized Crop & Zoom
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ComparisonPhotoViewport(
-                    title = "BASELINE: ${leftEntry?.dateKey ?: "N/A"}",
+                    title = leftEntry?.dateKey ?: "Earlier",
                     angle = selectedAngle,
                     photoPath = leftEntry?.photoForAngle(selectedAngle).orEmpty(),
-                    visualScore = when (selectedAngle) {
-                        HairPhotoAngle.FRONTAL -> leftEntry?.hairlineVisualScore ?: 0
-                        HairPhotoAngle.CROWN -> leftEntry?.crownVisualScore ?: 0
-                        HairPhotoAngle.TOP_OF_HEAD -> leftEntry?.densityAppearanceScore ?: 0
-                    },
                     zoomScale = zoomScale,
                     verticalCropBias = verticalCropBias,
                     showAlignmentGrid = showAlignmentGrid,
-                    accentColor = SystemCyan,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("comparison_left_viewport")
                 )
-
                 ComparisonPhotoViewport(
-                    title = "COMPARISON: ${rightEntry?.dateKey ?: "N/A"}",
+                    title = rightEntry?.dateKey ?: "Latest",
                     angle = selectedAngle,
                     photoPath = rightEntry?.photoForAngle(selectedAngle).orEmpty(),
-                    visualScore = when (selectedAngle) {
-                        HairPhotoAngle.FRONTAL -> rightEntry?.hairlineVisualScore ?: 0
-                        HairPhotoAngle.CROWN -> rightEntry?.crownVisualScore ?: 0
-                        HairPhotoAngle.TOP_OF_HEAD -> rightEntry?.densityAppearanceScore ?: 0
-                    },
                     zoomScale = zoomScale,
                     verticalCropBias = verticalCropBias,
                     showAlignmentGrid = showAlignmentGrid,
-                    accentColor = EmeraldVitality,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("comparison_right_viewport")
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Consistent Crop & Zoom Controls Card
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "CONSISTENT CROP & ZOOM CONTROLS",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        TextButton(
-                            onClick = onResetCropAndZoom,
-                            modifier = Modifier.testTag("reset_crop_zoom_button")
-                        ) {
-                            Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reset 1.0x")
-                        }
-                    }
-
-                    Text(
-                        text = "Synchronized Zoom: ${(zoomScale * 10f).roundToInt() / 10f}x",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Slider(
-                        value = zoomScale,
-                        onValueChange = onZoomScaleChange,
-                        valueRange = 1.0f..3.0f,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("comparison_zoom_slider")
-                    )
-
-                    Text(
-                        text = "Vertical Crop Framing Alignment: ${verticalCropBias.roundToInt()} px",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Slider(
-                        value = verticalCropBias,
-                        onValueChange = onVerticalCropBiasChange,
-                        valueRange = -120f..120f,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("comparison_crop_bias_slider")
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.GridOn,
-                                contentDescription = null,
-                                tint = SystemCyan,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Consistent Framing Alignment Grid",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Switch(
-                            checked = showAlignmentGrid,
-                            onCheckedChange = onToggleAlignmentGrid,
-                            modifier = Modifier.testTag("comparison_grid_switch")
-                        )
-                    }
+                Text(
+                    text = "Zoom: ${(zoomScale * 10f).roundToInt() / 10f}x",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SecondaryText
+                )
+                TextButton(
+                    onClick = onResetCropAndZoom,
+                    modifier = Modifier.testTag("reset_crop_zoom_button")
+                ) {
+                    Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Reset", style = MaterialTheme.typography.labelSmall)
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Chronological Progress Timeline Strip
-            Text(
-                text = "CHRONOLOGICAL PROGRESS TIMELINE (${chronological.size} DATE RECORD(S))",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+            Slider(
+                value = zoomScale,
+                onValueChange = onZoomScaleChange,
+                valueRange = 1.0f..3.0f,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                chronological.forEachIndexed { idx, entry ->
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelectRightEntry(entry.id) }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "#${idx + 1} • ${entry.dateKey} (${entry.uploadedPhotoCount}/3 angles photographed)",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Hairline ${entry.hairlineVisualScore}/5 • Crown ${entry.crownVisualScore}/5 • Visual Density ${entry.densityAppearanceScore}/5 • Shedding: ${entry.sheddingEnum().label}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
+            Text(
+                text = "Vertical Alignment: ${verticalCropBias.roundToInt()} px",
+                style = MaterialTheme.typography.labelSmall,
+                color = SecondaryText
+            )
+            Slider(
+                value = verticalCropBias,
+                onValueChange = onVerticalCropBiasChange,
+                valueRange = -120f..120f,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.GridOn, contentDescription = null, tint = PrimaryAccent, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Alignment Grid", style = MaterialTheme.typography.bodySmall, color = PrimaryText)
                 }
+                Switch(
+                    checked = showAlignmentGrid,
+                    onCheckedChange = onToggleAlignmentGrid
+                )
             }
         }
     }
@@ -1065,35 +862,32 @@ private fun ComparisonPhotoViewport(
     title: String,
     angle: HairPhotoAngle,
     photoPath: String,
-    visualScore: Int,
     zoomScale: Float,
     verticalCropBias: Float,
     showAlignmentGrid: Boolean,
-    accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = accentColor
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = PrimaryText
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .height(160.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.5.dp, accentColor.copy(alpha = 0.65f), RoundedCornerShape(10.dp)),
+                .background(SoftLavenderSurface.copy(alpha = 0.45f))
+                .border(1.dp, CardBorder, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (photoPath.isNotBlank()) {
                 val model: Any = if (photoPath.startsWith("content://")) Uri.parse(photoPath) else File(photoPath)
                 AsyncImage(
                     model = model,
-                    contentDescription = "$title ${angle.label} comparison photo",
+                    contentDescription = "${angle.label} on $title",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
@@ -1105,40 +899,24 @@ private fun ComparisonPhotoViewport(
                 )
             } else {
                 Text(
-                    text = "No ${angle.shortLabel} photo\non this date",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "No ${angle.shortLabel} photo",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SecondaryText
                 )
             }
 
             if (showAlignmentGrid) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val gridColor = SystemCyan.copy(alpha = 0.35f)
+                    val gridColor = Color.White.copy(alpha = 0.45f)
                     val thirdW = size.width / 3f
                     val thirdH = size.height / 3f
-                    for (i in 1..2) {
-                        drawLine(
-                            color = gridColor,
-                            start = Offset(thirdW * i, 0f),
-                            end = Offset(thirdW * i, size.height),
-                            strokeWidth = 1.5f
-                        )
-                        drawLine(
-                            color = gridColor,
-                            start = Offset(0f, thirdH * i),
-                            end = Offset(size.width, thirdH * i),
-                            strokeWidth = 1.5f
-                        )
-                    }
+                    drawLine(gridColor, Offset(thirdW, 0f), Offset(thirdW, size.height), strokeWidth = 1.dp.toPx())
+                    drawLine(gridColor, Offset(thirdW * 2f, 0f), Offset(thirdW * 2f, size.height), strokeWidth = 1.dp.toPx())
+                    drawLine(gridColor, Offset(0f, thirdH), Offset(size.width, thirdH), strokeWidth = 1.dp.toPx())
+                    drawLine(gridColor, Offset(0f, thirdH * 2f), Offset(size.width, thirdH * 2f), strokeWidth = 1.dp.toPx())
                 }
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "${angle.shortLabel} Visual Rating: $visualScore / 5",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -1149,14 +927,14 @@ internal fun SmallBadgeChip(
 ) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = color.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.5f))
+        color = color.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.3f))
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = color,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }

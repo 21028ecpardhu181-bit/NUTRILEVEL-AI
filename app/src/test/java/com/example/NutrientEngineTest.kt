@@ -3,6 +3,7 @@ package com.example
 import com.example.data.AiDietPlannerService
 import com.example.data.ExternalFoodApiClient
 import com.example.data.FoodCompositionCatalog
+import com.example.domain.AnalyticsAndPlanningEngine
 import com.example.domain.BiologicalSex
 import com.example.domain.ClinicalProfile
 import com.example.domain.DietPlanPreset
@@ -16,6 +17,7 @@ import com.example.domain.MealPlanMode
 import com.example.domain.MealSlot
 import com.example.domain.NutrientEngine
 import com.example.domain.NutrientKey
+import com.example.domain.NutritionCalculator
 import com.example.domain.PlayerProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -280,5 +282,193 @@ class NutrientEngineTest {
         )
         val newBreakfastIng = swappedPlan.days.first().meals.first { it.slot == MealSlot.BREAKFAST }.ingredients.first()
         assertEquals("icmr_paneer_raw", newBreakfastIng.foodId)
+    }
+
+    @Test
+    fun `lean aesthetic six-pack defaults target 1950 kcal, 140g protein, 60g fat, 213g carbs, and 30g fibre`() {
+        val targets = NutritionCalculator.leanAestheticSixPackTargets()
+        assertEquals(2250, targets.tdee)
+        assertEquals(1950, targets.calories)
+        assertEquals(140, targets.proteinG)
+        assertEquals(60, targets.fatG)
+        assertEquals(213, targets.carbsG)
+        assertEquals(30, targets.fiberG)
+
+        val defaultProfile = PlayerProfile()
+        assertEquals(1950, defaultProfile.targetCalories)
+        assertEquals(140, defaultProfile.targetProteinG)
+        assertEquals(60, defaultProfile.targetFatG)
+        assertEquals(213, defaultProfile.targetCarbsG)
+        assertEquals(30, defaultProfile.targetFiberG)
+    }
+
+    @Test
+    fun `Andhra Pradesh staples support raw and cooked basis and editable Indian price calculations`() {
+        val soyaChunks = FoodCompositionCatalog.findById("icmr_soya_chunks_raw")!!
+        assertEquals("Raw", soyaChunks.preparationState)
+        assertTrue(soyaChunks.isAndhraStaple)
+        assertEquals(130.0, soyaChunks.effectivePricePerKgInr(emptyMap()), 0.01)
+        assertEquals(13.0, soyaChunks.pricePer100gInr(emptyMap()), 0.01)
+        assertEquals(6.5, soyaChunks.costForGramsInr(50.0, emptyMap()), 0.01)
+
+        // Custom local price override (e.g. ₹160/kg)
+        val overrides = mapOf("icmr_soya_chunks_raw" to 160.0)
+        assertTrue(soyaChunks.isCustomPriceApplied(overrides))
+        assertEquals(160.0, soyaChunks.effectivePricePerKgInr(overrides), 0.01)
+        assertEquals(16.0, soyaChunks.pricePer100gInr(overrides), 0.01)
+        assertEquals(8.0, soyaChunks.costForGramsInr(50.0, overrides), 0.01)
+
+        val cookedRice = FoodCompositionCatalog.findById("icmr_sona_masoori_rice_cooked")!!
+        assertEquals("Cooked", cookedRice.preparationState)
+        assertTrue(cookedRice.weightBasisNote.contains("cooked", ignoreCase = true))
+
+        val cookingOil = FoodCompositionCatalog.findById("icmr_groundnut_cooking_oil")!!
+        assertEquals("litre", cookingOil.priceUnitLabel)
+    }
+
+    @Test
+    fun `three primary Indian diet options generate 1950 kcal and 140g protein plans with cooking oil and smart substitutions`() {
+        val service = AiDietPlannerService()
+        val profile = FullHealthProfile(
+            core = PlayerProfile(
+                userId = "u_andhra",
+                targetCalories = 1950,
+                targetProteinG = 140,
+                targetFatG = 60,
+                targetCarbsG = 213,
+                targetFiberG = 30
+            ),
+            lifestyle = LifestyleProfile(),
+            clinical = ClinicalProfile()
+        )
+
+        val threeOptions = DietPlanPreset.primaryThreeIndianOptions
+        assertEquals(
+            listOf(
+                DietPlanPreset.BUDGET_INDIAN,
+                DietPlanPreset.HIGH_PROTEIN_NON_VEG,
+                DietPlanPreset.VEGETARIAN_HIGH_PROTEIN
+            ),
+            threeOptions
+        )
+
+        threeOptions.forEach { preset ->
+            val allowed = service.filterSafeCatalogForUser(profile, preset, emptyList())
+            val plan = service.buildCuratedIndianDietPlan(
+                profile = profile,
+                mode = MealPlanMode.SEVEN_DAY,
+                preset = preset,
+                allowedCatalog = allowed
+            )
+            assertEquals(7, plan.days.size)
+            val day1 = plan.days.first()
+            assertTrue("Preset ${preset.name} must stay near 1,900-2,000 kcal (got ${day1.dayCalories})", day1.dayCalories in 1820..2100)
+            assertTrue("Preset ${preset.name} must hit ~140g protein (got ${day1.dayProteinG})", day1.dayProteinG >= 125.0)
+            assertTrue(
+                "Preset ${preset.name} must explicitly include cooking oil",
+                day1.meals.flatMap { it.ingredients }.any { it.foodId == "icmr_groundnut_cooking_oil" }
+            )
+            assertTrue("Daily estimated cost must be positive", day1.dayEstimatedCostInr() > 50.0)
+        }
+
+        // Test Smart Substitutions: Chicken <-> Soy chunks/Eggs, Paneer <-> Tofu, Rice <-> Roti, Oats <-> Poha, Almonds <-> Peanuts
+        val allFoods = FoodCompositionCatalog.verifiedFoods
+        assertTrue(
+            FoodCompositionCatalog.recommendedSubstitutesFor("icmr_chicken_breast_raw", allFoods)
+                .any { it.first.foodId == "icmr_soya_chunks_raw" || it.first.foodId == "usda_whole_egg_boiled" }
+        )
+        assertTrue(
+            FoodCompositionCatalog.recommendedSubstitutesFor("icmr_paneer_raw", allFoods)
+                .any { it.first.foodId == "icmr_tofu_firm_raw" }
+        )
+        assertTrue(
+            FoodCompositionCatalog.recommendedSubstitutesFor("icmr_sona_masoori_rice_cooked", allFoods)
+                .any { it.first.foodId == "icmr_whole_wheat_roti" }
+        )
+        assertTrue(
+            FoodCompositionCatalog.recommendedSubstitutesFor("usda_rolled_oats_raw", allFoods)
+                .any { it.first.foodId == "icmr_vegetable_poha_cooked" }
+        )
+        assertTrue(
+            FoodCompositionCatalog.recommendedSubstitutesFor("usda_almonds_raw", allFoods)
+                .any { it.first.foodId == "icmr_roasted_peanuts_palli" }
+        )
+
+        // Verify replacing chicken with soya chunks recalculates calories, protein, and cost
+        val nonVegAllowed = service.filterSafeCatalogForUser(profile, DietPlanPreset.HIGH_PROTEIN_NON_VEG, emptyList())
+        val nonVegPlan = service.buildCuratedIndianDietPlan(
+            profile = profile,
+            mode = MealPlanMode.DAILY,
+            preset = DietPlanPreset.HIGH_PROTEIN_NON_VEG,
+            allowedCatalog = nonVegAllowed
+        )
+        val lunch = nonVegPlan.days.first().meals.first { it.slot == MealSlot.LUNCH }
+        val chickenIndex = lunch.ingredients.indexOfFirst { it.foodId == "icmr_chicken_breast_raw" }
+        assertTrue(chickenIndex >= 0)
+
+        val soyaFood = FoodCompositionCatalog.findById("icmr_soya_chunks_raw")!!
+        val updatedPlan = service.replaceIngredientDeterministically(
+            plan = nonVegPlan,
+            dayIndex = 1,
+            slot = MealSlot.LUNCH,
+            ingredientIndex = chickenIndex,
+            newCatalogFood = soyaFood
+        )
+        val replacedIng = updatedPlan.days.first().meals.first { it.slot == MealSlot.LUNCH }.ingredients[chickenIndex]
+        assertEquals("icmr_soya_chunks_raw", replacedIng.foodId)
+        assertTrue(
+            "Replacing chicken with soya chunks should lower ingredient cost",
+            replacedIng.estimatedCostInr() < lunch.ingredients[chickenIndex].estimatedCostInr()
+        )
+    }
+
+    @Test
+    fun `food budget evaluation and 7-day consolidated grocery list aggregate duplicate ingredients and weekly expenditure`() {
+        val service = AiDietPlannerService()
+        val profile = FullHealthProfile(
+            core = PlayerProfile(
+                userId = "u_budget",
+                targetCalories = 1950,
+                targetProteinG = 140
+            ),
+            lifestyle = LifestyleProfile(),
+            clinical = ClinicalProfile()
+        )
+        val allowed = service.filterSafeCatalogForUser(profile, DietPlanPreset.BUDGET_INDIAN, emptyList())
+        val weeklyPlan = service.buildCuratedIndianDietPlan(
+            profile = profile,
+            mode = MealPlanMode.SEVEN_DAY,
+            preset = DietPlanPreset.BUDGET_INDIAN,
+            allowedCatalog = allowed
+        )
+
+        // Evaluate budget with an unrealistically low ₹70/day budget to verify honest limitation explanation
+        val tightEvaluation = AnalyticsAndPlanningEngine.evaluateFoodBudget(
+            dailyBudgetInr = 70,
+            targetCalories = 1950,
+            targetProteinG = 140,
+            dietType = DietType.NON_VEGETARIAN,
+            todayEntries = emptyList(),
+            activeDietPlan = weeklyPlan,
+            customPriceOverrides = emptyMap()
+        )
+        assertFalse(tightEvaluation.isBudgetRealisticForTargets)
+        assertTrue(tightEvaluation.honestLimitationExplanation!!.contains("Honest Budget Limitation", ignoreCase = true))
+        assertTrue(tightEvaluation.affordableMealSuggestions.isNotEmpty())
+
+        // Generate 7-day consolidated grocery list
+        val groceryItems = AnalyticsAndPlanningEngine.generateSmartGroceryList(
+            userId = "u_budget",
+            fullProfile = profile,
+            activeDietPlan = weeklyPlan,
+            customPriceOverrides = emptyMap()
+        )
+        assertTrue(groceryItems.isNotEmpty())
+        // Duplicate ingredients across 7 days must be combined into unique foodId rows
+        val distinctFoodIds = groceryItems.map { it.foodId }.distinct()
+        assertEquals(distinctFoodIds.size, groceryItems.size)
+
+        val weeklyExpenditure = AnalyticsAndPlanningEngine.calculateWeeklyGroceryExpenditure(groceryItems)
+        assertTrue("7-day weekly grocery expenditure must be positive", weeklyExpenditure > 400.0)
     }
 }

@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,16 +24,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Compare
-import androidx.compose.material.icons.filled.FaceRetouchingNatural
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Summarize
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.CheckCircle
+import com.example.ui.icons.AutoAwesome
+import com.example.ui.icons.CameraAlt
+import com.example.ui.icons.LocalHospital
+import com.example.ui.icons.PhotoLibrary
+import com.example.ui.icons.Restaurant
+import com.example.ui.icons.Spa
+import com.example.ui.icons.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -42,40 +51,73 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.example.core.HairPhotoStorage
 import com.example.domain.ClinicalAdvisorySeverity
 import com.example.domain.ClinicalSafetyAdvisory
+import com.example.domain.DailyCheckin
 import com.example.domain.FullHealthProfile
 import com.example.domain.HairIntelligenceEngine
 import com.example.domain.HairJournalEntry
-import com.example.domain.HairMonthlyReport
-import com.example.domain.HairNutrientEvaluation
+import com.example.domain.HairPhotoAngle
 import com.example.domain.HairTreatmentRecord
-import com.example.domain.MealSlot
-import com.example.domain.NutrientEngine
+import com.example.domain.NotificationPreferencesDoc
 import com.example.ui.HairHealthViewModel
 import com.example.ui.HairHubUiState
 import com.example.ui.NutritionHubState
 import com.example.ui.NutritionViewModel
+import com.example.ui.WorkoutAndAssistantUiState
+import com.example.ui.WorkoutAndAssistantViewModel
+import com.example.ui.components.CleanAiAssistantCard
 import com.example.ui.components.HudSystemWindow
-import com.example.ui.theme.AmberAlert
-import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.EmeraldVitality
-import com.example.ui.theme.SubtleViolet
-import com.example.ui.theme.SystemCyan
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.ErrorRose
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryText
+import com.example.ui.theme.SecondaryAccent
+import com.example.ui.theme.SecondaryBackground
+import com.example.ui.theme.SecondaryText
+import com.example.ui.theme.SoftLavenderSurface
+import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WarningAmber
+import java.io.File
 
-enum class HairModuleTab(val label: String) {
-    DASHBOARD("Hair Dashboard"),
-    JOURNAL("Hair Journal"),
-    COMPARISON("Photo Compare"),
-    NUTRITION("10-Nutrient Intel"),
-    TREATMENTS_AND_REPORT("Treatments & Report")
+enum class HairModuleTab(val label: String, val icon: ImageVector) {
+    OVERVIEW("Overview", Icons.Filled.Spa),
+    PHOTO_JOURNAL("Photo Journal", Icons.Filled.PhotoLibrary),
+    NUTRITION_LOG("Nutrition Log", Icons.Filled.Restaurant),
+    CARE_ROUTINE("Care Routine", Icons.Filled.LocalHospital),
+    HAIR_AI("Hair Assistant", Icons.Filled.AutoAwesome)
 }
 
+private val HAIR_AI_QUICK_PROMPTS = listOf(
+    "What did I eat today that supports my general hair nutrition?",
+    "I am not eating enough protein.",
+    "Compare my latest crown photos.",
+    "Summarize my hair-care routine consistency."
+)
+
+private const val HAIR_AI_SAFETY_NOTICE =
+    "Informational guidance only. Hair Health Assistant cannot diagnose hair loss, measure follicle density from photos, promise guaranteed regrowth, or alter prescribed medication doses. Lighting, angle, and hair length affect visual appearance. Consult a dermatologist for medical decisions."
+
+/**
+ * Phase 1 Redesign — Clean 5-Section Hair Health Module:
+ * 1. Hair Overview (latest photo, previous photo, last update date, routine completion)
+ * 2. Hair Photo Journal (Front hairline / Crown / Top-view uploads, timeline & side-by-side comparison)
+ * 3. Hair Nutrition Log (daily meals, protein vs goal, key hair-supporting nutrients)
+ * 4. Hair Care Routine (manual dermatologist-recommended treatments, daily check-off & reminders)
+ * 5. Hair AI Assistant (Firebase AI Logic with strict medical safety boundaries)
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HairRecoveryHubScreen(
@@ -83,9 +125,12 @@ fun HairRecoveryHubScreen(
     hairHubState: HairHubUiState,
     nutritionHubState: NutritionHubState,
     hairViewModel: HairHealthViewModel,
-    nutritionViewModel: NutritionViewModel
+    nutritionViewModel: NutritionViewModel,
+    workoutUiState: WorkoutAndAssistantUiState,
+    workoutViewModel: WorkoutAndAssistantViewModel,
+    todayCheckin: DailyCheckin? = null
 ) {
-    var activeTab by remember { mutableStateOf(HairModuleTab.DASHBOARD) }
+    var activeTab by remember { mutableStateOf(HairModuleTab.OVERVIEW) }
 
     val comparisonAngle by hairViewModel.comparisonAngle.collectAsStateWithLifecycle()
     val leftEntryId by hairViewModel.leftComparisonEntryId.collectAsStateWithLifecycle()
@@ -93,18 +138,17 @@ fun HairRecoveryHubScreen(
     val zoomScale by hairViewModel.comparisonZoomScale.collectAsStateWithLifecycle()
     val verticalCropBias by hairViewModel.comparisonVerticalCropBias.collectAsStateWithLifecycle()
     val showAlignmentGrid by hairViewModel.showAlignmentGrid.collectAsStateWithLifecycle()
-    val selectedReportMonth by hairViewModel.selectedReportMonth.collectAsStateWithLifecycle()
 
     when (val state = hairHubState) {
         HairHubUiState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = SubtleViolet)
+                    CircularProgressIndicator(color = PrimaryAccent, modifier = Modifier.size(32.dp))
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "LOADING HAIR HEALTH & RECOVERY SYSTEM...",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = SubtleViolet
+                        text = "Loading hair health records...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryText
                     )
                 }
             }
@@ -118,13 +162,13 @@ fun HairRecoveryHubScreen(
                 contentAlignment = Alignment.Center
             ) {
                 HudSystemWindow(
-                    title = "Hair Recovery Sync Error",
-                    accentColor = MaterialTheme.colorScheme.error
+                    title = "Unable to Load Hair Health",
+                    accentColor = ErrorRose
                 ) {
                     Text(
                         text = state.message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
+                        color = ErrorRose
                     )
                 }
             }
@@ -166,178 +210,222 @@ fun HairRecoveryHubScreen(
                 )
             }
 
-            val availableMonths = remember(state.journalEntries, state.currentYearMonth) {
-                (state.journalEntries.map { it.dateKey.take(7) } + state.currentYearMonth)
-                    .filter { it.length == 7 }
-                    .distinct()
-                    .sortedDescending()
-            }
-
-            val monthlyReport = remember(
-                selectedReportMonth,
-                state.journalEntries,
-                nutrientEvaluations,
-                state.treatments,
-                pastSevenDateKeys
-            ) {
-                HairIntelligenceEngine.generateMonthlyReport(
-                    yearMonth = selectedReportMonth,
-                    allJournalEntries = state.journalEntries,
-                    nutrientEvaluations = nutrientEvaluations,
-                    treatments = state.treatments,
-                    pastSevenDateKeys = pastSevenDateKeys
-                )
-            }
-
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("hair_recovery_hub_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .testTag("hair_recovery_hub_root"),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Header & Sub-Tab Navigation Bar
-                item {
-                    HudSystemWindow(
-                        title = "Phase 5 • Hair Health & Recovery Command",
-                        accentColor = SubtleViolet,
-                        modifier = Modifier.widthIn(max = 760.dp)
+                // Clean minimal top section strip
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = SecondaryBackground
+                ) {
+                    FlowRow(
+                        modifier = Modifier
+                            .widthIn(max = 760.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = "Track hairline & crown progress, side-by-side photographs, daily shedding & scalp condition, 10 hair-supporting nutrients from the main food database, and clinician-prescribed treatment adherence.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            HairModuleTab.entries.forEach { tab ->
-                                FilterChip(
-                                    selected = activeTab == tab,
-                                    onClick = { activeTab = tab },
-                                    label = { Text(tab.label) },
-                                    modifier = Modifier.testTag("hair_tab_${tab.name.lowercase()}")
-                                )
-                            }
+                        HairModuleTab.entries.forEach { tab ->
+                            FilterChip(
+                                selected = activeTab == tab,
+                                onClick = { activeTab = tab },
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = SoftLavenderSurface,
+                                    selectedLabelColor = PrimaryAccent,
+                                    selectedLeadingIconColor = PrimaryAccent
+                                ),
+                                modifier = Modifier.testTag("hair_tab_${tab.name.lowercase()}")
+                            )
                         }
                     }
                 }
+                HorizontalDivider(thickness = 1.dp, color = CardBorder)
 
-                // High-Visibility Medical Follow-Up Warnings (Severe/Persistent Shedding or Adverse Treatment Effects)
-                if (safetyAdvisories.isNotEmpty()) {
-                    item {
-                        Column(
-                            modifier = Modifier.widthIn(max = 760.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            safetyAdvisories.forEach { advisory ->
-                                ClinicalAdvisoryBannerCard(advisory = advisory)
-                            }
-                        }
-                    }
-                }
-
-                when (activeTab) {
-                    HairModuleTab.DASHBOARD -> {
-                        item {
-                            Box(modifier = Modifier.widthIn(max = 760.dp)) {
-                                HairOverviewDashboardSection(
-                                    fullProfile = fullProfile,
-                                    journalEntries = state.journalEntries,
-                                    treatments = state.treatments,
-                                    nutrientEvaluations = nutrientEvaluations,
-                                    weeklyAdherencePercent = weeklyAdherencePct,
-                                    monthlyReport = monthlyReport,
-                                    onNavigateTab = { activeTab = it }
-                                )
-                            }
-                        }
-                    }
-
-                    HairModuleTab.JOURNAL -> {
-                        item {
-                            Box(modifier = Modifier.widthIn(max = 760.dp)) {
-                                HairJournalSection(
-                                    todayDateKey = state.todayDateKey,
-                                    journalEntries = state.journalEntries,
-                                    onSaveEntry = { entry -> hairViewModel.saveJournalEntry(entry) },
-                                    onDeleteEntry = { id -> hairViewModel.deleteJournalEntry(id) },
-                                    onOpenComparisonForEntry = { entry ->
-                                        hairViewModel.selectRightComparisonEntry(entry.id)
-                                        activeTab = HairModuleTab.COMPARISON
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    HairModuleTab.COMPARISON -> {
-                        item {
-                            Box(modifier = Modifier.widthIn(max = 760.dp)) {
-                                HairPhotoComparisonSection(
-                                    journalEntries = state.journalEntries,
-                                    selectedAngle = comparisonAngle,
-                                    leftEntryId = leftEntryId,
-                                    rightEntryId = rightEntryId,
-                                    zoomScale = zoomScale,
-                                    verticalCropBias = verticalCropBias,
-                                    showAlignmentGrid = showAlignmentGrid,
-                                    onSelectAngle = { hairViewModel.selectComparisonAngle(it) },
-                                    onSelectLeftEntry = { hairViewModel.selectLeftComparisonEntry(it) },
-                                    onSelectRightEntry = { hairViewModel.selectRightComparisonEntry(it) },
-                                    onZoomScaleChange = { hairViewModel.setComparisonZoomScale(it) },
-                                    onVerticalCropBiasChange = { hairViewModel.setComparisonVerticalCropBias(it) },
-                                    onToggleAlignmentGrid = { hairViewModel.toggleAlignmentGrid(it) },
-                                    onResetCropAndZoom = { hairViewModel.resetCropAndZoom() }
-                                )
-                            }
-                        }
-                    }
-
-                    HairModuleTab.NUTRITION -> {
-                        item {
-                            Box(modifier = Modifier.widthIn(max = 760.dp)) {
-                                HairNutritionIntelligenceSection(
-                                    evaluations = nutrientEvaluations,
-                                    onQuickLogSuggestedFood = { food ->
-                                        nutritionViewModel.logFoodItem(
-                                            mealSlot = MealSlot.LUNCH,
-                                            food = food,
-                                            portionGrams = food.defaultMeasure.gramsPerUnit,
-                                            measureLabel = food.defaultMeasure.label,
-                                            measureQuantity = 1.0
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    HairModuleTab.TREATMENTS_AND_REPORT -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("hair_recovery_hub_list"),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (safetyAdvisories.isNotEmpty()) {
                         item {
                             Column(
                                 modifier = Modifier.widthIn(max = 760.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                safetyAdvisories.forEach { advisory ->
+                                    ClinicalAdvisoryBannerCard(advisory = advisory)
+                                }
+                            }
+                        }
+                    }
+
+                    when (activeTab) {
+                        HairModuleTab.OVERVIEW -> item {
+                            HairOverviewSimpleSection(
+                                todayDateKey = state.todayDateKey,
+                                journalEntries = state.journalEntries,
+                                treatments = state.treatments,
+                                weeklyAdherencePercent = weeklyAdherencePct,
+                                onOpenPhotoJournal = { activeTab = HairModuleTab.PHOTO_JOURNAL },
+                                onOpenCareRoutine = { activeTab = HairModuleTab.CARE_ROUTINE },
+                                onOpenHairAi = { activeTab = HairModuleTab.HAIR_AI },
+                                modifier = Modifier.widthIn(max = 760.dp)
+                            )
+                        }
+
+                        HairModuleTab.PHOTO_JOURNAL -> {
+                            item {
+                                Box(modifier = Modifier.widthIn(max = 760.dp)) {
+                                    HairJournalSection(
+                                        todayDateKey = state.todayDateKey,
+                                        journalEntries = state.journalEntries,
+                                        onSaveEntry = { entry -> hairViewModel.saveJournalEntry(entry) },
+                                        onDeleteEntry = { id -> hairViewModel.deleteJournalEntry(id) },
+                                        onSelectForComparison = { entry ->
+                                            hairViewModel.selectRightComparisonEntry(entry.id)
+                                        }
+                                    )
+                                }
+                            }
+                            item {
+                                Box(modifier = Modifier.widthIn(max = 760.dp)) {
+                                    HairPhotoComparisonSection(
+                                        journalEntries = state.journalEntries,
+                                        selectedAngle = comparisonAngle,
+                                        leftEntryId = leftEntryId,
+                                        rightEntryId = rightEntryId,
+                                        zoomScale = zoomScale,
+                                        verticalCropBias = verticalCropBias,
+                                        showAlignmentGrid = showAlignmentGrid,
+                                        onSelectAngle = { hairViewModel.selectComparisonAngle(it) },
+                                        onSelectLeftEntry = { hairViewModel.selectLeftComparisonEntry(it) },
+                                        onSelectRightEntry = { hairViewModel.selectRightComparisonEntry(it) },
+                                        onZoomScaleChange = { hairViewModel.setComparisonZoomScale(it) },
+                                        onVerticalCropBiasChange = { hairViewModel.setComparisonVerticalCropBias(it) },
+                                        onToggleAlignmentGrid = { hairViewModel.toggleAlignmentGrid(it) },
+                                        onResetCropAndZoom = { hairViewModel.resetCropAndZoom() }
+                                    )
+                                }
+                            }
+                        }
+
+                        HairModuleTab.NUTRITION_LOG -> item {
+                            Box(modifier = Modifier.widthIn(max = 760.dp)) {
+                                HairNutritionLogSection(
+                                    fullProfile = fullProfile,
+                                    todayEntries = nutritionHubState.todayEntries,
+                                    todayAggregated = todayAggregated,
+                                    evaluations = nutrientEvaluations,
+                                    onLogFood = { slot, food, grams, label, qty ->
+                                        nutritionViewModel.logFoodItem(slot, food, grams, label, qty)
+                                    }
+                                )
+                            }
+                        }
+
+                        HairModuleTab.CARE_ROUTINE -> item {
+                            Box(modifier = Modifier.widthIn(max = 760.dp)) {
                                 HairTreatmentTrackerSection(
                                     todayDateKey = state.todayDateKey,
                                     treatments = state.treatments,
                                     weeklyAdherencePercent = weeklyAdherencePct,
+                                    treatmentRemindersEnabled = workoutUiState.notificationPrefs.treatmentRemindersEnabled,
+                                    onToggleTreatmentReminders = { enabled ->
+                                        val updated: NotificationPreferencesDoc =
+                                            workoutUiState.notificationPrefs.copy(treatmentRemindersEnabled = enabled)
+                                        workoutViewModel.updateNotificationPreferences(updated)
+                                    },
                                     onSaveTreatment = { hairViewModel.saveTreatment(it) },
                                     onToggleTodayCompletion = { hairViewModel.toggleTreatmentDoseForToday(it) },
                                     onDeleteTreatment = { hairViewModel.deleteTreatment(it) }
                                 )
-
-                                HairMonthlyReportSection(
-                                    availableMonths = availableMonths,
-                                    selectedMonth = selectedReportMonth,
-                                    report = monthlyReport,
-                                    onSelectMonth = { hairViewModel.selectReportMonth(it) }
-                                )
                             }
+                        }
+
+                        HairModuleTab.HAIR_AI -> item {
+                            val hairMessages = remember(workoutUiState.assistantMessages) {
+                                workoutUiState.assistantMessages.filter { msg ->
+                                    msg.safetyTags.contains("DOMAIN_HAIR")
+                                }
+                            }
+                            val activePersonalPlan by nutritionViewModel.personalSevenDayPlan.collectAsStateWithLifecycle()
+                            CleanAiAssistantCard(
+                                title = "Hair Health Assistant",
+                                subtitle = "Ask about hair-supporting nutrition, protein intake, routine consistency, or general visual comparison of your uploaded crown/hairline photos.",
+                                quickPrompts = HAIR_AI_QUICK_PROMPTS,
+                                messages = hairMessages,
+                                isStreaming = workoutUiState.isAssistantStreaming,
+                                streamingPartialText = workoutUiState.streamingPartialText,
+                                lastFailedQuestion = workoutUiState.lastFailedQuestion,
+                                inputPlaceholder = "Ask about hair nutrition, routine consistency, or compare photos...",
+                                safetyNotice = HAIR_AI_SAFETY_NOTICE,
+                                testTagPrefix = "hair_ai",
+                                onSendQuestion = { query ->
+                                    val attachedBitmaps = loadHairComparisonBitmapsForQuery(
+                                        query = query,
+                                        journalEntries = state.journalEntries
+                                    )
+                                    workoutViewModel.askAiHealthAssistant(
+                                        question = query,
+                                        fullProfile = fullProfile,
+                                        todayAggregated = todayAggregated,
+                                        latestHairJournal = state.journalEntries.firstOrNull(),
+                                        activeTreatments = state.treatments,
+                                        todayEntries = nutritionHubState.todayEntries,
+                                        sevenDayLogsByDate = sevenDayMap,
+                                        allHairJournalEntries = state.journalEntries,
+                                        activeDietPlan = activePersonalPlan,
+                                        todayCheckin = todayCheckin,
+                                        isRetry = false,
+                                        domainMode = "HAIR",
+                                        attachedImages = attachedBitmaps
+                                    )
+                                },
+                                onRetryQuestion = { retryQuery ->
+                                    val attachedBitmaps = loadHairComparisonBitmapsForQuery(
+                                        query = retryQuery,
+                                        journalEntries = state.journalEntries
+                                    )
+                                    workoutViewModel.askAiHealthAssistant(
+                                        question = retryQuery,
+                                        fullProfile = fullProfile,
+                                        todayAggregated = todayAggregated,
+                                        latestHairJournal = state.journalEntries.firstOrNull(),
+                                        activeTreatments = state.treatments,
+                                        todayEntries = nutritionHubState.todayEntries,
+                                        sevenDayLogsByDate = sevenDayMap,
+                                        allHairJournalEntries = state.journalEntries,
+                                        activeDietPlan = activePersonalPlan,
+                                        todayCheckin = todayCheckin,
+                                        isRetry = true,
+                                        domainMode = "HAIR",
+                                        attachedImages = attachedBitmaps
+                                    )
+                                },
+                                onClearHistory = { workoutViewModel.clearChatHistory("DOMAIN_HAIR") },
+                                modifier = Modifier.widthIn(max = 760.dp)
+                            )
                         }
                     }
                 }
@@ -346,17 +434,279 @@ fun HairRecoveryHubScreen(
     }
 }
 
+/**
+ * 1. Hair Overview — Clean, focused overview:
+ *    Latest progress photo, Previous progress photo, Last photo update date,
+ *    and Hair-care routine completion status.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HairOverviewSimpleSection(
+    todayDateKey: String,
+    journalEntries: List<HairJournalEntry>,
+    treatments: List<HairTreatmentRecord>,
+    weeklyAdherencePercent: Int,
+    onOpenPhotoJournal: () -> Unit,
+    onOpenCareRoutine: () -> Unit,
+    onOpenHairAi: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var previewAngle by remember { mutableStateOf(HairPhotoAngle.FRONTAL) }
+
+    val entriesWithPhotos = remember(journalEntries) {
+        journalEntries
+            .filter { it.uploadedPhotoCount > 0 }
+            .sortedByDescending { it.dateKey }
+    }
+    val latestPhotoEntry = entriesWithPhotos.firstOrNull()
+    val previousPhotoEntry = entriesWithPhotos.getOrNull(1)
+    val lastPhotoUpdateDate = latestPhotoEntry?.dateKey ?: "No photos uploaded yet"
+
+    val completedTodayCount = remember(treatments, todayDateKey) {
+        treatments.count { it.isCompletedOn(todayDateKey) }
+    }
+    val routineProgress = if (treatments.isEmpty()) 0f else {
+        (completedTodayCount.toFloat() / treatments.size.toFloat()).coerceIn(0f, 1f)
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Progress Photos Preview Card (Latest vs Previous + Last Update Date)
+        HudSystemWindow(
+            title = "Hair Overview",
+            accentColor = PrimaryAccent
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Last photo update: $lastPhotoUpdateDate",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                HairPhotoAngle.entries.forEach { angle ->
+                    FilterChip(
+                        selected = previewAngle == angle,
+                        onClick = { previewAngle = angle },
+                        label = { Text(angle.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("overview_angle_${angle.name.lowercase()}")
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OverviewPhotoTile(
+                    label = "Previous Photo",
+                    dateLabel = previousPhotoEntry?.dateKey ?: "Not recorded",
+                    photoPath = previousPhotoEntry?.photoForAngle(previewAngle).orEmpty(),
+                    modifier = Modifier.weight(1f)
+                )
+                OverviewPhotoTile(
+                    label = "Latest Photo",
+                    dateLabel = latestPhotoEntry?.dateKey ?: "Not recorded",
+                    photoPath = latestPhotoEntry?.photoForAngle(previewAngle).orEmpty(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onOpenPhotoJournal,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryAccent,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("overview_upload_photo_button")
+            ) {
+                Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Upload or Compare Photos", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+
+        // Hair-Care Routine Completion Card
+        HudSystemWindow(
+            title = "Hair-Care Routine Completion",
+            accentColor = SecondaryAccent
+        ) {
+            if (treatments.isEmpty()) {
+                Text(
+                    text = "No dermatologist-recommended treatments added yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryText
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = if (completedTodayCount == treatments.size) SuccessGreen else PrimaryAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Today: $completedTodayCount / ${treatments.size} completed",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = PrimaryText
+                        )
+                    }
+                    Text(
+                        text = "$weeklyAdherencePercent% (7d)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = PrimaryAccent,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { routineProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    color = PrimaryAccent,
+                    trackColor = SubtleSurface
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onOpenCareRoutine,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("overview_open_routine_button")
+                ) {
+                    Icon(Icons.Filled.LocalHospital, contentDescription = null, tint = PrimaryAccent, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Care Routine", style = MaterialTheme.typography.labelMedium, color = PrimaryText, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onOpenHairAi,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("overview_open_hair_ai_button")
+                ) {
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = PrimaryAccent, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Hair AI", style = MaterialTheme.typography.labelMedium, color = PrimaryText, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverviewPhotoTile(
+    label: String,
+    dateLabel: String,
+    photoPath: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = PrimaryText
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(SoftLavenderSurface.copy(alpha = 0.45f))
+                .border(1.dp, CardBorder, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (photoPath.isNotBlank()) {
+                val model: Any = if (photoPath.startsWith("content://")) Uri.parse(photoPath) else File(photoPath)
+                AsyncImage(
+                    model = model,
+                    contentDescription = "$label ($dateLabel)",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PhotoLibrary,
+                        contentDescription = null,
+                        tint = SecondaryText,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = "No photo",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SecondaryText
+                    )
+                }
+            }
+        }
+        Text(
+            text = dateLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = SecondaryText
+        )
+    }
+}
+
 @Composable
 private fun ClinicalAdvisoryBannerCard(advisory: ClinicalSafetyAdvisory) {
     val color = if (advisory.severity == ClinicalAdvisorySeverity.URGENT_MEDICAL_FOLLOWUP) {
-        MaterialTheme.colorScheme.error
+        ErrorRose
     } else {
-        AmberAlert
+        WarningAmber
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = color.copy(alpha = 0.14f),
-        border = BorderStroke(1.5.dp, color),
+        color = color.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.6f)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("clinical_safety_advisory_banner")
@@ -364,16 +714,16 @@ private fun ClinicalAdvisoryBannerCard(advisory: ClinicalSafetyAdvisory) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Filled.WarningAmber,
-                    contentDescription = "Clinical Safety Warning",
+                    imageVector = Icons.Filled.WarningAmber,
+                    contentDescription = "Medical follow-up notice",
                     tint = color,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = advisory.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = color
                 )
             }
@@ -381,278 +731,67 @@ private fun ClinicalAdvisoryBannerCard(advisory: ClinicalSafetyAdvisory) {
             Text(
                 text = advisory.message,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = PrimaryText
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Medical Follow-Up Guidance: ${advisory.recommendedAction}",
+                text = advisory.recommendedAction,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = color
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HairOverviewDashboardSection(
-    fullProfile: FullHealthProfile,
-    journalEntries: List<HairJournalEntry>,
-    treatments: List<HairTreatmentRecord>,
-    nutrientEvaluations: List<HairNutrientEvaluation>,
-    weeklyAdherencePercent: Int,
-    monthlyReport: HairMonthlyReport,
-    onNavigateTab: (HairModuleTab) -> Unit
-) {
-    val latestEntry = journalEntries.maxByOrNull { it.dateKey }
-    val earliestEntry = journalEntries.minByOrNull { it.dateKey }
-    val adequateNutrientsCount = nutrientEvaluations.count { it.isAdequateToday }
+/**
+ * Loads up to 2 chronological compressed local hair photographs (earlier first, newest last)
+ * when the user asks Hair Health Assistant to compare their progress photos.
+ */
+private fun loadHairComparisonBitmapsForQuery(
+    query: String,
+    journalEntries: List<HairJournalEntry>
+): List<Bitmap> {
+    val lower = query.lowercase()
+    val asksPhotoComparison = lower.contains("compare") ||
+        lower.contains("photo") ||
+        lower.contains("picture") ||
+        lower.contains("crown") ||
+        lower.contains("hairline") ||
+        lower.contains("top")
+    if (!asksPhotoComparison || journalEntries.isEmpty()) return emptyList()
 
-    HudSystemWindow(
-        title = "Hair Health & Recovery Dashboard • 8-Domain Telemetry",
-        accentColor = SystemCyan
-    ) {
-        if (fullProfile.clinical.dermatologistDiagnosis.isNotBlank() || fullProfile.clinical.hairConcerns.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, SubtleViolet.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    Text(
-                        text = "PROFILE HAIR CONTEXT",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SubtleViolet
-                    )
-                    if (fullProfile.clinical.hairConcerns.isNotEmpty()) {
-                        Text(
-                            text = "Logged Concerns: ${fullProfile.clinical.hairConcerns.joinToString(", ")}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    if (fullProfile.clinical.dermatologistDiagnosis.isNotBlank()) {
-                        Text(
-                            text = "Dermatologist Diagnosis: ${fullProfile.clinical.dermatologistDiagnosis}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+    val preferredAngles = when {
+        lower.contains("crown") -> listOf(HairPhotoAngle.CROWN, HairPhotoAngle.TOP_OF_HEAD, HairPhotoAngle.FRONTAL)
+        lower.contains("hairline") || lower.contains("front") -> listOf(HairPhotoAngle.FRONTAL, HairPhotoAngle.TOP_OF_HEAD, HairPhotoAngle.CROWN)
+        lower.contains("top") -> listOf(HairPhotoAngle.TOP_OF_HEAD, HairPhotoAngle.CROWN, HairPhotoAngle.FRONTAL)
+        else -> listOf(HairPhotoAngle.CROWN, HairPhotoAngle.FRONTAL, HairPhotoAngle.TOP_OF_HEAD)
+    }
+
+    val sortedNewestFirst = journalEntries.sortedByDescending { it.dateKey }
+    for (angle in preferredAngles) {
+        val matchingPaths = sortedNewestFirst.mapNotNull { entry ->
+            val path = entry.photoForAngle(angle)
+            if (path.isNotBlank() && File(path).exists()) path else null
+        }
+        if (matchingPaths.isNotEmpty()) {
+            // Take newest and earliest/previous photo, ordered chronologically (earlier first, newest last)
+            val chosenPaths = if (matchingPaths.size >= 2) {
+                listOf(matchingPaths.last(), matchingPaths.first())
+            } else {
+                listOf(matchingPaths.first())
+            }
+            val bitmaps = chosenPaths.mapNotNull { path ->
+                try {
+                    val decoded = BitmapFactory.decodeFile(path) ?: return@mapNotNull null
+                    HairPhotoStorage.downscaleBitmap(decoded, maxDimensionPx = 768)
+                } catch (_: Exception) {
+                    null
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        // Row 1: 1. Hairline Progress & 2. Crown Progress
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DashboardDomainCard(
-                title = "1. Hairline Progress",
-                primaryValue = latestEntry?.let { "${it.hairlineVisualScore} / 5 Visual" } ?: "Not Logged",
-                secondaryNote = if (earliestEntry != null && latestEntry != null && earliestEntry.id != latestEntry.id) {
-                    "Baseline ${earliestEntry.hairlineVisualScore}/5 -> Latest ${latestEntry.hairlineVisualScore}/5"
-                } else {
-                    "${journalEntries.count { it.frontalPhotoRef.isNotBlank() }} Frontal photo(s)"
-                },
-                accentColor = SystemCyan,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_hairline_progress_card")
-            )
-
-            DashboardDomainCard(
-                title = "2. Crown Progress",
-                primaryValue = latestEntry?.let { "${it.crownVisualScore} / 5 Visual" } ?: "Not Logged",
-                secondaryNote = if (earliestEntry != null && latestEntry != null && earliestEntry.id != latestEntry.id) {
-                    "Baseline ${earliestEntry.crownVisualScore}/5 -> Latest ${latestEntry.crownVisualScore}/5"
-                } else {
-                    "${journalEntries.count { it.crownPhotoRef.isNotBlank() }} Crown photo(s)"
-                },
-                accentColor = SubtleViolet,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_crown_progress_card")
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Row 2: 3. Hair Density Appearance Journal & 4. Daily Shedding Observations
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DashboardDomainCard(
-                title = "3. Density Appearance Journal",
-                primaryValue = latestEntry?.let { "${it.densityAppearanceScore} / 5 Visual" } ?: "No Journal Yet",
-                secondaryNote = "Visual appearance only (does not measure hairs/cm²)",
-                accentColor = ElectricBlue,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_density_appearance_card")
-            )
-
-            val shedEnum = latestEntry?.sheddingEnum()
-            DashboardDomainCard(
-                title = "4. Daily Shedding",
-                primaryValue = shedEnum?.label?.substringBefore("(")?.trim() ?: "Not Logged",
-                secondaryNote = latestEntry?.let { "~${it.estimatedShedCount} strands (${it.dateKey})" }
-                    ?: "Log daily shedding in Journal",
-                accentColor = if (shedEnum?.triggersMedicalFollowUp == true) MaterialTheme.colorScheme.error else EmeraldVitality,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_shedding_card")
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Row 3: 5. Scalp Condition & 6. Nutrition Adequacy
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DashboardDomainCard(
-                title = "5. Scalp Condition",
-                primaryValue = latestEntry?.let {
-                    "Dandruff: ${it.dandruffEnum().label}"
-                } ?: "Not Logged",
-                secondaryNote = latestEntry?.let {
-                    "Itching: ${it.itchingEnum().label}"
-                } ?: "Record scalp status in Journal",
-                accentColor = AmberAlert,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_scalp_condition_card")
-            )
-
-            DashboardDomainCard(
-                title = "6. Nutrition Adequacy",
-                primaryValue = "${monthlyReport.nutritionAdequacyPercent}% Adequacy",
-                secondaryNote = "$adequateNutrientsCount / 10 Hair Nutrients >= 85% DRI today",
-                accentColor = EmeraldVitality,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_nutrition_adequacy_card")
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Row 4: 7. Treatment Adherence & 8. Monthly Progress
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DashboardDomainCard(
-                title = "7. Treatment Adherence",
-                primaryValue = if (treatments.isEmpty()) "0 Active" else "$weeklyAdherencePercent% Weekly",
-                secondaryNote = if (treatments.isEmpty()) {
-                    "Enter clinician-prescribed regimens"
-                } else {
-                    "${treatments.size} regimen(s): ${treatments.joinToString { it.productName }.take(38)}"
-                },
-                accentColor = ElectricBlue,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_treatment_adherence_card")
-            )
-
-            DashboardDomainCard(
-                title = "8. Monthly Progress",
-                primaryValue = monthlyReport.yearMonth,
-                secondaryNote = "${monthlyReport.journalEntriesCount} journal log(s) • Observed vs. Clinical report ready",
-                accentColor = SystemCyan,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dashboard_monthly_progress_card")
-            )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Quick-access action buttons to every module
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Button(
-                onClick = { onNavigateTab(HairModuleTab.JOURNAL) },
-                modifier = Modifier.testTag("open_hair_journal_button")
-            ) {
-                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("LOG HAIR JOURNAL")
-            }
-
-            OutlinedButton(
-                onClick = { onNavigateTab(HairModuleTab.COMPARISON) },
-                modifier = Modifier.testTag("open_photo_comparison_button")
-            ) {
-                Icon(Icons.Filled.Compare, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("SIDE-BY-SIDE PHOTOS")
-            }
-
-            OutlinedButton(
-                onClick = { onNavigateTab(HairModuleTab.NUTRITION) },
-                modifier = Modifier.testTag("open_hair_nutrition_button")
-            ) {
-                Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("10-NUTRIENT INTEL")
-            }
-
-            OutlinedButton(
-                onClick = { onNavigateTab(HairModuleTab.TREATMENTS_AND_REPORT) },
-                modifier = Modifier.testTag("open_treatment_tracker_button")
-            ) {
-                Icon(Icons.Filled.LocalHospital, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("TREATMENTS & REPORT")
-            }
+            if (bitmaps.isNotEmpty()) return bitmaps
         }
     }
+    return emptyList()
 }
 
-@Composable
-private fun DashboardDomainCard(
-    title: String,
-    primaryValue: String,
-    secondaryNote: String,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)),
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = accentColor
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = primaryValue,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = secondaryNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}

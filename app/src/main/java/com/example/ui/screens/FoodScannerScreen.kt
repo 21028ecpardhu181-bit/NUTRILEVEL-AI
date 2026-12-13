@@ -36,13 +36,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import com.example.ui.icons.CameraAlt
+import com.example.ui.icons.Cameraswitch
+import com.example.ui.icons.ErrorOutline
+import com.example.ui.icons.PhotoLibrary
+import com.example.ui.icons.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -184,35 +184,36 @@ fun FoodScannerScreen(
                 modifier = Modifier
                     .widthIn(max = 760.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FilterChip(
                     selected = activeMode == ScannerMode.CAMERA,
                     onClick = { activeMode = ScannerMode.CAMERA },
-                    label = { Text("1. Camera AI") },
-                    leadingIcon = { Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text("Camera AI", style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(14.dp)) },
                     modifier = Modifier.testTag("scanner_mode_camera")
                 )
                 FilterChip(
                     selected = activeMode == ScannerMode.IMAGE_UPLOAD,
                     onClick = { activeMode = ScannerMode.IMAGE_UPLOAD },
-                    label = { Text("2. Photo Upload") },
-                    leadingIcon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text("Photo Upload", style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(14.dp)) },
                     modifier = Modifier.testTag("scanner_mode_upload")
                 )
                 FilterChip(
                     selected = activeMode == ScannerMode.BARCODE,
                     onClick = { activeMode = ScannerMode.BARCODE },
-                    label = { Text("3. Barcode") },
-                    leadingIcon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text("Barcode", style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(14.dp)) },
                     modifier = Modifier.testTag("scanner_mode_barcode")
                 )
                 FilterChip(
                     selected = activeMode == ScannerMode.MANUAL_SEARCH,
                     onClick = { activeMode = ScannerMode.MANUAL_SEARCH },
-                    label = { Text("4. Manual Search") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text("Search", style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(14.dp)) },
                     modifier = Modifier.testTag("scanner_mode_manual")
                 )
             }
@@ -225,6 +226,7 @@ fun FoodScannerScreen(
                     draft = state.draft,
                     fullProfile = fullProfile,
                     customCatalog = hubState.customRecipes.map { it.toCatalogItem() },
+                    capturedBitmap = uploadedPreviewBitmap,
                     onUpdateDishName = { nutritionViewModel.updateScanDraftDishName(it) },
                     onUpdateMealSlot = { nutritionViewModel.updateScanDraftMealSlot(it) },
                     onUpdatePreparationMethod = { nutritionViewModel.updateScanDraftPreparationMethod(it) },
@@ -237,6 +239,13 @@ fun FoodScannerScreen(
                     },
                     onConfirmAndLog = {
                         nutritionViewModel.confirmAndLogScannedFood(
+                            onSuccessNavigate = onNavigateToNutritionDashboard
+                        )
+                    },
+                    onAddToMealPlan = { dayIndex, slot ->
+                        nutritionViewModel.addScannedDraftToMealPlan(
+                            dayIndex = dayIndex,
+                            slot = slot,
                             onSuccessNavigate = onNavigateToNutritionDashboard
                         )
                     },
@@ -319,7 +328,7 @@ fun FoodScannerScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -330,22 +339,22 @@ fun FoodScannerScreen(
                                                 onClick = {
                                                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                                                 },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                             ) {
-                                                Text("REQUEST CAMERA PERMISSION")
+                                                Text("Enable Camera", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                             }
                                             OutlinedButton(
                                                 onClick = {
                                                     nutritionViewModel.resetScannerState()
                                                     activeMode = ScannerMode.IMAGE_UPLOAD
                                                 },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                             ) {
-                                                Text("USE PHOTO UPLOAD")
+                                                Text("Photo Upload", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                             }
                                         }
 
@@ -354,45 +363,46 @@ fun FoodScannerScreen(
                                                 onClick = { showManualBarcodeFallbackDialog = true },
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("enter_packaged_product_manually_button")
+                                                    .testTag("enter_packaged_product_manually_button"),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                             ) {
-                                                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("ENTER PRODUCT MANUALLY")
+                                                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text("Enter Manually", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                             }
                                             OutlinedButton(
                                                 onClick = {
                                                     nutritionViewModel.resetScannerState()
                                                     activeMode = ScannerMode.MANUAL_SEARCH
                                                 },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                             ) {
-                                                Text("MANUAL SEARCH")
+                                                Text("Manual Search", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                             }
                                         }
 
                                         else -> {
                                             Button(
                                                 onClick = { nutritionViewModel.resetScannerState() },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                             ) {
-                                                Text("DISMISS & RETRY")
+                                                Text("Dismiss & Retry", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                             }
                                             OutlinedButton(
                                                 onClick = {
                                                     nutritionViewModel.resetScannerState()
                                                     activeMode = ScannerMode.MANUAL_SEARCH
                                                 },
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                             ) {
-                                                Text("SWITCH TO MANUAL SEARCH")
+                                                Text("Manual Search", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                             }
                                         }
                                     }
@@ -587,18 +597,18 @@ private fun CameraFoodRecognitionSection(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = onRequestCameraPermission,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
                             .testTag("request_camera_permission_button"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("ENABLE CAMERA & START LIVE SCANNER")
+                        Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Enable Camera & Start Scanner", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                 }
             }
@@ -698,47 +708,47 @@ private fun CameraFoodRecognitionSection(
                         )
                     },
                     modifier = Modifier
-                        .weight(1.4f)
-                        .minimumInteractiveComponentSize()
+                        .weight(1.25f)
                         .testTag("capture_live_camera_photo_button"),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("CAPTURE & SCAN FOOD")
+                    Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Capture & Scan", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
 
                 OutlinedButton(
                     onClick = onToggleFrontRearCamera,
                     modifier = Modifier
-                        .weight(1f)
-                        .minimumInteractiveComponentSize()
+                        .weight(0.95f)
                         .testTag("switch_camera_lens_button"),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Icon(Icons.Filled.Cameraswitch, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (useFrontCamera) "REAR LENS" else "WEBCAM / FRONT")
+                    Icon(Icons.Filled.Cameraswitch, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(if (useFrontCamera) "Rear Lens" else "Front Lens", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         OutlinedButton(
             onClick = onLaunchSystemCamera,
             modifier = Modifier
                 .fillMaxWidth()
-                .minimumInteractiveComponentSize()
                 .testTag("open_system_camera_button"),
-            shape = RoundedCornerShape(10.dp)
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
         ) {
-            Text("OPEN SYSTEM CAMERA CAPTURE")
+            Text("Open System Camera", style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "REAL MULTIMODAL AI VISION TEST PHOTOGRAPHS (FOR CLOUD EMULATOR)",
-            style = MaterialTheme.typography.labelMedium,
+            text = "REAL MULTIMODAL AI VISION TEST PHOTOGRAPHS",
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.secondary
         )
         Spacer(modifier = Modifier.height(6.dp))
@@ -755,11 +765,11 @@ private fun CameraFoodRecognitionSection(
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .minimumInteractiveComponentSize()
                     .testTag("scan_sample_thali_photo_button"),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("SCAN INDIAN THALI PHOTO")
+                Text("Scan Thali Photo", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
             OutlinedButton(
                 onClick = {
@@ -770,11 +780,11 @@ private fun CameraFoodRecognitionSection(
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .minimumInteractiveComponentSize()
                     .testTag("scan_sample_protein_bowl_button"),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("SCAN PROTEIN BOWL PHOTO")
+                Text("Scan Protein Bowl", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }
@@ -813,11 +823,11 @@ private fun ImageUploadScannerSection(
                 onClick = { onAnalyzeBitmap(previewBitmap) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
                     .testTag("reanalyze_uploaded_photo_button"),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Text("RE-ANALYZE SELECTED PHOTOGRAPH WITH AI VISION")
+                Text("Re-Analyze Selected Photo", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -826,16 +836,16 @@ private fun ImageUploadScannerSection(
             onClick = onOpenPhotoPicker,
             modifier = Modifier
                 .fillMaxWidth()
-                .minimumInteractiveComponentSize()
                 .testTag("pick_food_photo_button"),
-            shape = RoundedCornerShape(10.dp)
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("SELECT FOOD PHOTO FROM GALLERY")
+            Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Select Food Photo from Gallery", style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = "OR UPLOAD RENDERED MEAL PHOTOGRAPH FOR LIVE AI VISION TEST",
             style = MaterialTheme.typography.labelSmall,
@@ -854,9 +864,11 @@ private fun ImageUploadScannerSection(
                         )
                     )
                 },
-                modifier = Modifier.weight(1f).minimumInteractiveComponentSize()
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("UPLOAD THALI PHOTO")
+                Text("Upload Thali Photo", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
             OutlinedButton(
                 onClick = {
@@ -866,9 +878,11 @@ private fun ImageUploadScannerSection(
                         )
                     )
                 },
-                modifier = Modifier.weight(1f).minimumInteractiveComponentSize()
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("UPLOAD BOWL PHOTO")
+                Text("Upload Bowl Photo", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }
@@ -922,18 +936,17 @@ private fun BarcodeScannerSection(
             )
             Button(
                 onClick = { onQueryBarcode(barcodeInput) },
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("query_barcode_button"),
-                shape = RoundedCornerShape(10.dp)
+                modifier = Modifier.testTag("query_barcode_button"),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("LOOKUP")
+                Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Lookup", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -942,60 +955,60 @@ private fun BarcodeScannerSection(
                 onClick = onUploadBarcodePhoto,
                 modifier = Modifier
                     .weight(1f)
-                    .minimumInteractiveComponentSize()
                     .testTag("upload_barcode_image_button"),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("SCAN BARCODE PHOTO")
+                Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Barcode Photo", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
             OutlinedButton(
                 onClick = onScanRenderedBarcodeFrame,
                 modifier = Modifier
                     .weight(1f)
-                    .minimumInteractiveComponentSize()
                     .testTag("scan_sample_barcode_frame_button"),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("AI FRAME BARCODE TEST")
+                Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Sample Barcode", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "REAL EAN / UPC BARCODE EXAMPLES (LIVE OPEN FOOD FACTS LOOKUP)",
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.secondary
         )
         Spacer(modifier = Modifier.height(6.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             realBarcodes.forEach { (code, label) ->
                 AssistChip(
                     onClick = { onQueryBarcode(code) },
-                    label = { Text(label) },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                     modifier = Modifier.testTag("sample_barcode_$code")
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         OutlinedButton(
             onClick = onOpenManualBarcodeEntry,
             modifier = Modifier
                 .fillMaxWidth()
-                .minimumInteractiveComponentSize()
                 .testTag("manual_barcode_entry_button"),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
         ) {
-            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("MANUAL PACKAGED PRODUCT LABEL ENTRY")
+            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("Manual Product Label Entry", style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }
@@ -1021,7 +1034,7 @@ private fun ManualScannerSearchSection(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChanged,
-                label = { Text("Search ICMR-NIN, USDA FDC, or Open Food Facts") },
+                label = { Text("Search ICMR-NIN, USDA FDC, or Open Food Facts", maxLines = 1) },
                 singleLine = true,
                 modifier = Modifier
                     .weight(1f)
@@ -1030,12 +1043,11 @@ private fun ManualScannerSearchSection(
             Button(
                 onClick = onSearchLiveApis,
                 enabled = !hubState.isSearchingRemote,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("scanner_live_api_search_button"),
-                shape = RoundedCornerShape(10.dp)
+                modifier = Modifier.testTag("scanner_live_api_search_button"),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Text(if (hubState.isSearchingRemote) "..." else "LIVE API")
+                Text(if (hubState.isSearchingRemote) "..." else "Live API", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
 

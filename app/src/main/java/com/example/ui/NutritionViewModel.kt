@@ -11,6 +11,7 @@ import com.example.data.ExternalFoodApiClient
 import com.example.data.FoodCompositionCatalog
 import com.example.data.NutritionRepository
 import com.example.data.VisionScanOutcome
+import com.example.domain.ClinicalProfile
 import com.example.domain.ComputedDietPlan
 import com.example.domain.ConfidenceTier
 import com.example.domain.CustomRecipeRecord
@@ -21,12 +22,17 @@ import com.example.domain.FoodLogEntry
 import com.example.domain.FoodScanDraft
 import com.example.domain.FoodSourceType
 import com.example.domain.FullHealthProfile
+import com.example.domain.LifestyleProfile
 import com.example.domain.MealPlanMode
 import com.example.domain.MealSlot
+import com.example.domain.PlayerProfile
 import com.example.domain.NutrientEngine
 import com.example.domain.NutrientKey
 import com.example.domain.PackagedBarcodeDetails
+import com.example.domain.PersonalSevenDayDietEngine
+import com.example.domain.PlannedMealIngredient
 import com.example.domain.PlannedMealSlot
+import com.example.domain.PlannedMealStatus
 import com.example.domain.PreparationMethod
 import com.example.domain.ScannedIngredientItem
 import com.example.domain.ScannerCalculationEngine
@@ -78,7 +84,9 @@ data class NutritionHubState(
     val customRecipes: List<CustomRecipeRecord> = emptyList(),
     val searchResults: List<FoodCatalogItem> = FoodCompositionCatalog.verifiedFoods,
     val isSearchingRemote: Boolean = false,
-    val remoteSearchNote: String? = null
+    val remoteSearchNote: String? = null,
+    val dailyBudgetInr: Int = 150,
+    val customFoodPrices: Map<String, Double> = emptyMap()
 )
 
 class NutritionViewModel(
@@ -86,7 +94,8 @@ class NutritionViewModel(
     private val externalApiClient: ExternalFoodApiClient,
     private val aiPlannerService: AiDietPlannerService,
     private val currentUserId: String,
-    private val aiScannerService: AiFoodScannerService = AiFoodScannerService()
+    private val aiScannerService: AiFoodScannerService = AiFoodScannerService(),
+    private val preferencesManager: com.example.core.PreferencesManager? = null
 ) : ViewModel() {
 
     private val todayKey = repository.currentDateKey()
@@ -94,6 +103,12 @@ class NutritionViewModel(
 
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
+
+    private val _dailyBudgetInr = MutableStateFlow(150)
+    val dailyBudgetInr: StateFlow<Int> = _dailyBudgetInr.asStateFlow()
+
+    private val _customFoodPrices = MutableStateFlow<Map<String, Double>>(emptyMap())
+    val customFoodPrices: StateFlow<Map<String, Double>> = _customFoodPrices.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -111,25 +126,54 @@ class NutritionViewModel(
     private val _aiPlannerState = MutableStateFlow<AiPlannerUiState>(AiPlannerUiState.Idle)
     val aiPlannerState: StateFlow<AiPlannerUiState> = _aiPlannerState.asStateFlow()
 
+    private val _personalSevenDayPlan = MutableStateFlow<ComputedDietPlan?>(null)
+    val personalSevenDayPlan: StateFlow<ComputedDietPlan?> = _personalSevenDayPlan.asStateFlow()
+
+    private val _plannedMealStatuses = MutableStateFlow<Map<String, String>>(emptyMap())
+    val plannedMealStatuses: StateFlow<Map<String, String>> = _plannedMealStatuses.asStateFlow()
+
     private val _scannerState = MutableStateFlow<ScannerUiState>(ScannerUiState.Idle)
     val scannerState: StateFlow<ScannerUiState> = _scannerState.asStateFlow()
 
     private var latestFullProfile: FullHealthProfile? = null
     private var latestCustomCatalog: List<FoodCatalogItem> = emptyList()
+    private var loadedFirestorePlan = false
 
     init {
         viewModelScope.launch {
+            preferencesManager?.dailyBudgetInrFlow?.collect { budget ->
+                _dailyBudgetInr.value = budget
+            }
+        }
+        viewModelScope.launch {
+            preferencesManager?.customFoodPricesFlow?.collect { prices ->
+                _customFoodPrices.value = prices
+            }
+        }
+        viewModelScope.launch {
+            preferencesManager?.mealStatusMapFlow?.collect { statuses ->
+                _plannedMealStatuses.value = statuses
+            }
+        }
+        viewModelScope.launch {
             repository.observeActiveMealPlan(currentUserId).collect { savedDoc ->
-                val current = _aiPlannerState.value
-                val profile = latestFullProfile
-                if (savedDoc != null && current is AiPlannerUiState.Idle && profile != null) {
-                    val restored = aiPlannerService.restoreFromDocument(
+                if (savedDoc != null && savedDoc.planMode == MealPlanMode.SEVEN_DAY.name) {
+                    val reconstructed = aiPlannerService.restoreFromDocument(
                         doc = savedDoc,
-                        profile = profile,
+                        profile = latestFullProfile ?: FullHealthProfile(
+                            core = PlayerProfile(),
+                            lifestyle = LifestyleProfile(),
+                            clinical = ClinicalProfile()
+                        ),
                         customCatalogItems = latestCustomCatalog
                     )
-                    if (restored != null) {
-                        _aiPlannerState.value = AiPlannerUiState.Ready(restored)
+                    if (reconstructed != null &&
+                        reconstructed.days.size == 7 &&
+                        reconstructed.safeDailyCalorieTarget <= PersonalSevenDayDietEngine.UPPER_OCCASIONAL_CALORIE_LIMIT
+                    ) {
+                        loadedFirestorePlan = true
+                        _personalSevenDayPlan.value = reconstructed
+                        _aiPlannerState.value = AiPlannerUiState.Ready(reconstructed)
                     }
                 }
             }
@@ -138,6 +182,46 @@ class NutritionViewModel(
 
     fun syncUserProfile(fullProfile: FullHealthProfile) {
         latestFullProfile = fullProfile
+        if (_personalSevenDayPlan.value == null && !loadedFirestorePlan) {
+            val defaultPlan = PersonalSevenDayDietEngine.buildDefaultSevenDayPlan(fullProfile)
+            _personalSevenDayPlan.value = defaultPlan
+            _aiPlannerState.value = AiPlannerUiState.Ready(defaultPlan)
+        }
+    }
+
+    fun mealStatusKey(dayIndex: Int, mealIndex: Int): String = "${todayKey}_${dayIndex}_${mealIndex}"
+
+    fun getPlannedMealStatus(dayIndex: Int, mealIndex: Int): PlannedMealStatus {
+        val raw = _plannedMealStatuses.value[mealStatusKey(dayIndex, mealIndex)] ?: return PlannedMealStatus.PLANNED
+        return PlannedMealStatus.entries.firstOrNull { it.name == raw } ?: PlannedMealStatus.PLANNED
+    }
+
+    fun updateDailyBudgetInr(budgetInr: Int) {
+        val safe = budgetInr.coerceIn(50, 2000)
+        _dailyBudgetInr.value = safe
+        viewModelScope.launch {
+            preferencesManager?.setDailyBudgetInr(safe)
+            _statusMessage.value = "Daily food budget updated to ₹$safe/day"
+        }
+    }
+
+    fun updateCustomFoodPricePerKg(foodId: String, foodName: String, pricePerKgInr: Double) {
+        val safePrice = pricePerKgInr.coerceIn(5.0, 5000.0)
+        _customFoodPrices.value = _customFoodPrices.value.toMutableMap().apply {
+            put(foodId, safePrice)
+        }
+        viewModelScope.launch {
+            preferencesManager?.setCustomFoodPricePerKg(foodId, safePrice)
+            _statusMessage.value = "Updated local price for $foodName (₹${safePrice.roundToInt()}/kg est.)"
+        }
+    }
+
+    fun resetCustomFoodPrices() {
+        _customFoodPrices.value = emptyMap()
+        viewModelScope.launch {
+            preferencesManager?.resetCustomFoodPrices()
+            _statusMessage.value = "Food prices reset to default estimates"
+        }
     }
 
     val hubState: StateFlow<NutritionHubState> = combine(
@@ -191,10 +275,18 @@ class NutritionViewModel(
             source
         )
     }.combine(
-        combine(_remoteResults, _isSearchingRemote, _remoteSearchNote) { rem, loading, note ->
-            Triple(rem, loading, note)
+        combine(_remoteResults, _isSearchingRemote, _remoteSearchNote, _dailyBudgetInr, _customFoodPrices) { rem, loading, note, budget, prices ->
+            listOf(rem, loading, note, budget, prices)
         }
-    ) { (baseState, category, source), (remoteList, isLoadingRemote, remoteNote) ->
+    ) { (baseState, category, source), extras ->
+        @Suppress("UNCHECKED_CAST")
+        val remoteList = extras[0] as List<FoodCatalogItem>
+        val isLoadingRemote = extras[1] as Boolean
+        val remoteNote = extras[2] as String?
+        val budget = extras[3] as Int
+        @Suppress("UNCHECKED_CAST")
+        val prices = extras[4] as Map<String, Double>
+
         val filteredRemote = remoteList.filter { item ->
             (category == null || item.category == category) &&
                 (source == null || item.sourceType == source)
@@ -203,7 +295,9 @@ class NutritionViewModel(
         baseState.copy(
             searchResults = merged,
             isSearchingRemote = isLoadingRemote,
-            remoteSearchNote = remoteNote
+            remoteSearchNote = remoteNote,
+            dailyBudgetInr = budget,
+            customFoodPrices = prices
         )
     }.stateIn(
         scope = viewModelScope,
@@ -271,8 +365,8 @@ class NutritionViewModel(
                 portionGrams = portionGrams,
                 measureLabel = measureLabel,
                 measureQuantity = measureQuantity
-            ).onSuccess { xp ->
-                _statusMessage.value = "LOGGED TO ${mealSlot.label.uppercase()} • +$xp XP"
+            ).onSuccess {
+                _statusMessage.value = "Added to ${mealSlot.label}"
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Failed to log food."
             }
@@ -295,7 +389,7 @@ class NutritionViewModel(
                 newMeasureQuantity = newMeasureQuantity,
                 newMealSlot = newMealSlot
             ).onSuccess {
-                _statusMessage.value = "PORTION UPDATED (${newPortionGrams.toInt()} g)"
+                _statusMessage.value = "Portion updated (${newPortionGrams.toInt()} g)"
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Failed to update portion."
             }
@@ -306,10 +400,10 @@ class NutritionViewModel(
         viewModelScope.launch {
             repository.deleteFoodLogEntry(currentUserId, logId)
                 .onSuccess {
-                    _statusMessage.value = "FOOD RECORD DELETED"
+                    _statusMessage.value = "Food item removed"
                 }
                 .onFailure { err ->
-                    _statusMessage.value = err.localizedMessage ?: "Failed to delete food record."
+                    _statusMessage.value = err.localizedMessage ?: "Failed to remove food item."
                 }
         }
     }
@@ -342,8 +436,8 @@ class NutritionViewModel(
                 totalBatchGrams = totalGrams,
                 ingredientSummary = summary,
                 nutrientsPer100g = per100g
-            ).onSuccess { xp ->
-                _statusMessage.value = "HOMEMADE RECIPE CREATED • +$xp XP"
+            ).onSuccess {
+                _statusMessage.value = "Homemade recipe saved"
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Failed to save homemade recipe."
             }
@@ -372,8 +466,8 @@ class NutritionViewModel(
                 totalBatchGrams = servingGrams.coerceIn(5.0, 2000.0),
                 ingredientSummary = listOf("Custom nutrition label per 100g"),
                 nutrientsPer100g = nutrientsPer100g
-            ).onSuccess { xp ->
-                _statusMessage.value = "CUSTOM FOOD SAVED • +$xp XP"
+            ).onSuccess {
+                _statusMessage.value = "Custom food saved"
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Failed to save custom food."
             }
@@ -383,7 +477,7 @@ class NutritionViewModel(
     fun deleteCustomRecipe(recipeId: String) {
         viewModelScope.launch {
             repository.deleteCustomRecipe(currentUserId, recipeId)
-                .onSuccess { _statusMessage.value = "CUSTOM RECIPE REMOVED" }
+                .onSuccess { _statusMessage.value = "Custom recipe removed" }
         }
     }
 
@@ -461,13 +555,243 @@ class NutritionViewModel(
                 ).onSuccess { loggedCount++ }
             }
             if (loggedCount > 0) {
-                _statusMessage.value = "LOGGED ${plannedMeal.mealTitle.uppercase()} TO ${plannedMeal.slot.label.uppercase()}"
+                _statusMessage.value = "Logged ${plannedMeal.mealTitle} to ${plannedMeal.slot.label}"
             }
+        }
+    }
+
+    fun logPlannedMealAsEaten(dayIndex: Int, mealIndex: Int, plannedMeal: PlannedMealSlot) {
+        val allCatalog = (FoodCompositionCatalog.verifiedFoods + latestCustomCatalog).associateBy { it.foodId }
+        val key = mealStatusKey(dayIndex, mealIndex)
+        viewModelScope.launch {
+            var loggedCount = 0
+            for (ing in plannedMeal.ingredients) {
+                val catalogItem = allCatalog[ing.foodId] ?: continue
+                repository.addFoodLogEntry(
+                    userId = currentUserId,
+                    dateKey = todayKey,
+                    mealSlot = plannedMeal.slot,
+                    food = catalogItem,
+                    portionGrams = ing.portionGrams,
+                    measureLabel = "${ing.householdNote} (Plan)",
+                    measureQuantity = 1.0
+                ).onSuccess { loggedCount++ }
+            }
+            if (loggedCount > 0) {
+                _plannedMealStatuses.value = _plannedMealStatuses.value + (key to PlannedMealStatus.EATEN.name)
+                preferencesManager?.setPlannedMealStatus(key, PlannedMealStatus.EATEN.name)
+                _statusMessage.value = "Logged ${plannedMeal.mealTitle} as eaten (${plannedMeal.totalCalories} kcal, ${plannedMeal.totalProteinG.roundToInt()} g protein)"
+            }
+        }
+    }
+
+    fun markPlannedMealSkipped(dayIndex: Int, mealIndex: Int, mealTitle: String) {
+        val key = mealStatusKey(dayIndex, mealIndex)
+        _plannedMealStatuses.value = _plannedMealStatuses.value + (key to PlannedMealStatus.SKIPPED.name)
+        viewModelScope.launch {
+            preferencesManager?.setPlannedMealStatus(key, PlannedMealStatus.SKIPPED.name)
+            _statusMessage.value = "Marked $mealTitle as skipped (0 kcal logged)"
+        }
+    }
+
+    fun resetPlannedMealStatus(dayIndex: Int, mealIndex: Int) {
+        val key = mealStatusKey(dayIndex, mealIndex)
+        _plannedMealStatuses.value = _plannedMealStatuses.value + (key to PlannedMealStatus.PLANNED.name)
+        viewModelScope.launch {
+            preferencesManager?.setPlannedMealStatus(key, PlannedMealStatus.PLANNED.name)
+        }
+    }
+
+    fun editPersonalMealIngredientGrams(
+        dayIndex: Int,
+        mealIndex: Int,
+        ingredientIndex: Int,
+        newGrams: Double
+    ) {
+        val current = _personalSevenDayPlan.value ?: return
+        val safeGrams = newGrams.coerceIn(5.0, 2000.0)
+        val allCatalog = (FoodCompositionCatalog.verifiedFoods + latestCustomCatalog).associateBy { it.foodId }
+        val updatedDays = current.days.map { day ->
+            if (day.dayIndex != dayIndex) day else day.copy(
+                meals = day.meals.mapIndexed { mIdx, meal ->
+                    if (mIdx != mealIndex) meal else meal.copy(
+                        ingredients = meal.ingredients.mapIndexed { iIdx, ing ->
+                            if (iIdx != ingredientIndex) ing else {
+                                val catalog = allCatalog[ing.foodId]
+                                val scaled = if (catalog != null) {
+                                    NutrientEngine.scalePer100g(catalog.nutrientsPer100g, safeGrams)
+                                } else {
+                                    val ratio = safeGrams / ing.portionGrams.coerceAtLeast(1.0)
+                                    ing.scaledNutrients.mapValues { (_, v) -> NutrientEngine.round2(v * ratio) }
+                                }
+                                ing.copy(
+                                    portionGrams = safeGrams,
+                                    householdNote = "${safeGrams.roundToInt()} g",
+                                    scaledNutrients = scaled
+                                )
+                            }
+                        }
+                    )
+                }
+            )
+        }
+        val updatedPlan = current.copy(days = updatedDays)
+        _personalSevenDayPlan.value = updatedPlan
+        _aiPlannerState.value = AiPlannerUiState.Ready(updatedPlan)
+        viewModelScope.launch {
+            repository.saveActiveMealPlan(currentUserId, updatedPlan)
+            _statusMessage.value = "Updated portion to ${safeGrams.roundToInt()} g"
+        }
+    }
+
+    fun replacePersonalMealIngredient(
+        dayIndex: Int,
+        mealIndex: Int,
+        ingredientIndex: Int,
+        replacementFood: FoodCatalogItem,
+        customGrams: Double? = null
+    ) {
+        val current = _personalSevenDayPlan.value ?: return
+        val updatedDays = current.days.map { day ->
+            if (day.dayIndex != dayIndex) day else day.copy(
+                meals = day.meals.mapIndexed { mIdx, meal ->
+                    if (mIdx != mealIndex) meal else meal.copy(
+                        ingredients = meal.ingredients.mapIndexed { iIdx, ing ->
+                            if (iIdx != ingredientIndex) ing else {
+                                val targetGrams = (customGrams ?: replacementFood.defaultMeasure.gramsPerUnit).coerceIn(5.0, 2000.0)
+                                val scaled = NutrientEngine.scalePer100g(replacementFood.nutrientsPer100g, targetGrams)
+                                PlannedMealIngredient(
+                                    foodId = replacementFood.foodId,
+                                    foodName = replacementFood.name,
+                                    sourceLabel = replacementFood.sourceType.label,
+                                    portionGrams = targetGrams,
+                                    householdNote = "${targetGrams.roundToInt()} g",
+                                    scaledNutrients = scaled,
+                                    dataConfidenceNote = replacementFood.dataConfidenceNote,
+                                    preparationState = replacementFood.preparationState,
+                                    weightBasisNote = replacementFood.weightBasisNote,
+                                    defaultPricePerKgInr = replacementFood.defaultPricePerKgInr,
+                                    priceUnitLabel = replacementFood.priceUnitLabel
+                                )
+                            }
+                        }
+                    )
+                }
+            )
+        }
+        val updatedPlan = current.copy(days = updatedDays)
+        _personalSevenDayPlan.value = updatedPlan
+        _aiPlannerState.value = AiPlannerUiState.Ready(updatedPlan)
+        viewModelScope.launch {
+            repository.saveActiveMealPlan(currentUserId, updatedPlan)
+            _statusMessage.value = "Replaced ingredient with ${replacementFood.name}"
+        }
+    }
+
+    fun addOptionalMealToPersonalPlan(
+        dayIndex: Int,
+        slot: MealSlot,
+        mealTitle: String,
+        food: FoodCatalogItem,
+        portionGrams: Double
+    ) {
+        val current = _personalSevenDayPlan.value
+            ?: latestFullProfile?.let { PersonalSevenDayDietEngine.buildDefaultSevenDayPlan(it) }
+            ?: return
+        val safeGrams = portionGrams.coerceIn(5.0, 2000.0)
+        val scaled = NutrientEngine.scalePer100g(food.nutrientsPer100g, safeGrams)
+        val newIngredient = PlannedMealIngredient(
+            foodId = food.foodId,
+            foodName = food.name,
+            sourceLabel = food.sourceType.label,
+            portionGrams = safeGrams,
+            householdNote = "${safeGrams.roundToInt()} g",
+            scaledNutrients = scaled,
+            dataConfidenceNote = food.dataConfidenceNote,
+            preparationState = food.preparationState,
+            weightBasisNote = food.weightBasisNote,
+            defaultPricePerKgInr = food.defaultPricePerKgInr,
+            priceUnitLabel = food.priceUnitLabel
+        )
+        val newMeal = PlannedMealSlot(
+            slot = slot,
+            mealTitle = mealTitle.trim().ifBlank { food.name },
+            rationale = "User-added meal item",
+            ingredients = listOf(newIngredient),
+            affordableSwapSuggestion = "Use Replace Food anytime to swap with a lower-cost item."
+        )
+        val updatedDays = current.days.map { day ->
+            if (day.dayIndex != dayIndex) day else day.copy(meals = day.meals + newMeal)
+        }
+        val updatedPlan = current.copy(days = updatedDays)
+        _personalSevenDayPlan.value = updatedPlan
+        _aiPlannerState.value = AiPlannerUiState.Ready(updatedPlan)
+        viewModelScope.launch {
+            repository.saveActiveMealPlan(currentUserId, updatedPlan)
+            _statusMessage.value = "Added ${newMeal.mealTitle} to Day $dayIndex meal plan"
+        }
+    }
+
+    fun removeMealFromPersonalPlan(dayIndex: Int, mealIndex: Int) {
+        val current = _personalSevenDayPlan.value ?: return
+        val updatedDays = current.days.map { day ->
+            if (day.dayIndex != dayIndex || day.meals.size <= 4) day else {
+                day.copy(meals = day.meals.filterIndexed { idx, _ -> idx != mealIndex })
+            }
+        }
+        val updatedPlan = current.copy(days = updatedDays)
+        _personalSevenDayPlan.value = updatedPlan
+        _aiPlannerState.value = AiPlannerUiState.Ready(updatedPlan)
+        viewModelScope.launch {
+            repository.saveActiveMealPlan(currentUserId, updatedPlan)
+            _statusMessage.value = "Removed optional meal from Day $dayIndex"
+        }
+    }
+
+    fun resetPersonalSevenDayPlan(fullProfile: FullHealthProfile) {
+        val fresh = PersonalSevenDayDietEngine.buildDefaultSevenDayPlan(fullProfile)
+        _personalSevenDayPlan.value = fresh
+        _aiPlannerState.value = AiPlannerUiState.Ready(fresh)
+        viewModelScope.launch {
+            repository.saveActiveMealPlan(currentUserId, fresh)
+            _statusMessage.value = "7-day personal meal plan restored"
         }
     }
 
     fun allowedSwapCatalog(fullProfile: FullHealthProfile, preset: DietPlanPreset): List<FoodCatalogItem> =
         aiPlannerService.filterSafeCatalogForUser(fullProfile, preset, latestCustomCatalog)
+
+    fun recommendedSwapCatalog(
+        currentFoodId: String,
+        fullProfile: FullHealthProfile,
+        preset: DietPlanPreset
+    ): List<FoodCatalogItem> {
+        val allowed = allowedSwapCatalog(fullProfile, preset)
+        return FoodCompositionCatalog.recommendedSubstitutesFor(currentFoodId, allowed).map { it.first }
+    }
+
+    fun generateInstantCuratedDietPlan(
+        fullProfile: FullHealthProfile,
+        mode: MealPlanMode,
+        preset: DietPlanPreset
+    ) {
+        latestFullProfile = fullProfile
+        viewModelScope.launch {
+            val allowed = allowedSwapCatalog(fullProfile, preset)
+            val plan = aiPlannerService.buildCuratedIndianDietPlan(
+                profile = fullProfile,
+                mode = mode,
+                preset = preset,
+                allowedCatalog = allowed
+            )
+            _aiPlannerState.value = AiPlannerUiState.Ready(plan)
+            if (mode == MealPlanMode.SEVEN_DAY) {
+                _personalSevenDayPlan.value = plan
+            }
+            repository.saveActiveMealPlan(currentUserId, plan)
+            _statusMessage.value = "${preset.label} (${mode.label}) ready"
+        }
+    }
 
     // =========================================================================
     // PHASE 4: AI FOOD SCANNER & BARCODE RECOGNITION WORKFLOWS
@@ -790,14 +1114,33 @@ class NutritionViewModel(
                 portionGrams = finalGrams,
                 measureLabel = measureLabel,
                 measureQuantity = 1.0
-            ).onSuccess { xp ->
+            ).onSuccess {
                 _scannerState.value = ScannerUiState.Idle
-                _statusMessage.value = "CONFIRMED & LOGGED ${catalogItem.name.uppercase()} TO ${targetSlot.label.uppercase()} • +$xp XP"
+                _statusMessage.value = "Added ${catalogItem.name} to ${targetSlot.label}"
                 onSuccessNavigate()
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Failed to save scanned food log."
             }
         }
+    }
+
+    fun addScannedDraftToMealPlan(
+        dayIndex: Int,
+        slot: MealSlot,
+        onSuccessNavigate: () -> Unit = {}
+    ) {
+        val currentDraft = (_scannerState.value as? ScannerUiState.ReviewResult)?.draft ?: return
+        val catalogItem = currentDraft.toConfirmableCatalogItem()
+        val finalGrams = currentDraft.effectiveTotalGrams
+        addOptionalMealToPersonalPlan(
+            dayIndex = dayIndex.coerceIn(1, 7),
+            slot = slot,
+            mealTitle = currentDraft.dishName.ifBlank { catalogItem.name },
+            food = catalogItem,
+            portionGrams = finalGrams
+        )
+        _scannerState.value = ScannerUiState.Idle
+        onSuccessNavigate()
     }
 
     private companion object {

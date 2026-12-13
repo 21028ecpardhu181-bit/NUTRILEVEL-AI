@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/img_nutrilevel_icon_1796718587903"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean emerald wellness ring inside adaptive icon safe zone -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z" />
+    <!-- Crisp white stylized N / vitality pulse + leaf mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,68 L39,40 L46,40 L60,58 L60,40 L67,40 L67,68 L60,68 L46,50 L46,68 Z" />
+    <path
+        android:fillColor="#D1FAE5"
+        android:pathData="M66,34 C70,34 73,37 73,41 C69,41 66,38 66,34 Z" />
+</vector>
